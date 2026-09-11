@@ -1,0 +1,67 @@
+{
+ "trades": {
+    "NVDA": {
+        "TradeConditionCodes": ["@"],
+        "TradeID": 22615,
+        "TradePrice": 224.27,
+        "TradeSize": 100,
+        "TradeTime": "2026-08-27T13:54:53.121810439Z",
+        "ExchangeCode": "IEX",
+        "MarketTapeDesignation": "C"
+    },
+    "AAPL": {
+        "TradeConditionCodes": ["@"],
+        "TradeID": 2645,
+        "TradePrice": 311.94,
+        "TradeSize": 100,
+        "TradeTime": "2026-08-27T13:54:51.100593063Z",
+        "ExchangeCode": "IEX",
+        "MarketTapeDesignation": "C"
+    },
+    "MSFT": {
+        "TradeConditionCodes": ["@"],
+        "TradeID": 1530,
+        "TradePrice": 498.2,
+        "TradeSize": 40,
+        "TradeTime": "2026-08-27T13:54:50.045811382Z",
+        "ExchangeCode": "IEX",
+        "MarketTapeDesignation": "C"
+    },
+    "VOO": {
+        "TradeConditionCodes": [" "],
+        "TradeID": 52983545941850,
+        "TradePrice": 707.035,
+        "TradeSize": 40,
+        "TradeTime": "2026-08-27T13:54:37.471004962Z",
+        "ExchangeCode": "IEX",
+        "MarketTapeDesignation": "B"
+    },
+    "TSLA": {
+        "TradeConditionCodes": ["@"],
+        "TradeID": 1227,
+        "TradePrice": 350.71,
+        "TradeSize": 80,
+        "TradeTime": "2026-08-27T13:54:50.384200813Z",
+        "ExchangeCode": "IEX",
+        "MarketTapeDesignation": "C"
+    },
+    "GOOGL": {
+        "TradeConditionCodes": ["@"],
+        "TradeID": 3056,
+        "TradePrice": 340.75,
+        "TradeSize": 100,
+        "TradeTime": "2026-08-27T13:54:45.252603867Z",
+        "ExchangeCode": "IEX",
+        "MarketTapeDesignation": "C"
+    },
+    "AMZN": {
+        "TradeConditionCodes": ["@"],
+        "TradeID": 2890,
+        "TradePrice": 257.34,
+        "TradeSize": 100,
+        "TradeTime": "2026-08-27T13:54:49.209881869Z",
+        "ExchangeCode": "IEX",
+        "MarketTapeDesignation": "C"
+    }
+  }
+}
