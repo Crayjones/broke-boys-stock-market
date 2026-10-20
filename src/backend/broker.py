@@ -7,8 +7,7 @@ class Broker:
         self._market = market
         self._master_portfolio = master_portfolio
 
-# ======================= Client Logic =======================
-
+# Client Logic
     def create_client(self, name, email):
         id = 1
         client_id = f"C{id:03d}"
@@ -28,8 +27,7 @@ class Broker:
     def find_client(self, client_id):
         return self._clients.get(client_id)
 
-# ======================= Portfolio Logic =======================
-
+# Portfolio Logic
     def create_portfolio(self, client_id, starting_cash=0.0):
         client = self.find_client(client_id)
 
@@ -53,16 +51,13 @@ class Broker:
 
         return portfolio
 
-
     def get_portfolios(self):
         return self._master_portfolio.get_portfolios()
 
     def find_portfolio(self, portfolio_id):
         return self._master_portfolio.find_portfolio(portfolio_id)
-
-    
-# ======================= Transaction Logic =======================
-
+        
+# Transaction Logic
     def deposit(self, portfolio_id, amount):
         portfolio = self.find_portfolio(portfolio_id)
 
@@ -74,7 +69,6 @@ class Broker:
 
         return portfolio.deposit(amount)
 
-
     def withdraw(self, portfolio_id, amount):
         portfolio = self.find_portfolio(portfolio_id)
 
@@ -85,7 +79,6 @@ class Broker:
             raise ValueError("Amount must be positive")
 
         return portfolio.withdraw(amount)
-
 
     def buy(self, portfolio_id, ticker, shares):
         portfolio = self.find_portfolio(portfolio_id)
@@ -103,7 +96,6 @@ class Broker:
 
         return portfolio.buy(stock, shares)
 
-
     def sell(self, portfolio_id, ticker, shares):
         portfolio = self.find_portfolio(portfolio_id)
 
@@ -119,4 +111,3 @@ class Broker:
             raise ValueError("Stock does not exist")
 
         return portfolio.sell(stock, shares)
-
