@@ -93,7 +93,7 @@ class Broker:
         if portfolio is None:
             raise ValueError("Portfolio does not exist")
 
-        if type(shares) is not int or shares <= 0:
+        if type(shares) is not float or shares <= 0:
             raise ValueError("Shares must be a positive integer")
 
         stock = self._market.get_stock(ticker)
@@ -110,7 +110,7 @@ class Broker:
         if portfolio is None:
             raise ValueError("Portfolio does not exist")
 
-        if type(shares) is not int or shares <= 0:
+        if type(shares) is not float or shares <= 0:
             raise ValueError("Shares must be a positive integer")
 
         stock = self._market.get_stock(ticker)

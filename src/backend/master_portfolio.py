@@ -1,3 +1,6 @@
+from transaction import Transaction
+
+
 class MasterPortfolio:
 
     def __init__(self):
@@ -29,13 +32,3 @@ class MasterPortfolio:
 
     def get_total_value(self, market):
         return round(sum(p.update_net_balance(market) for p in self._portfolios), 2)
-
-    def get_all_transactions(self):
-        all_transactions = []
-        for portfolio in self._portfolios:
-            all_transactions.extend(portfolio.get_transactions())
-        all_transactions.sort(key=lambda t: t.get_timestamp())
-        return all_transactions
-
-    def __len__(self):
-        return len(self._portfolios)
