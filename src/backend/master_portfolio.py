@@ -1,6 +1,5 @@
 from transaction import Transaction
 
-
 class MasterPortfolio:
 
     def __init__(self):
