@@ -1,0 +1,164 @@
+from transaction import Transaction
+from transaction_log import TransactionLog
+
+class Portfolio:
+    def __init__(self, portfolio_id, client_id, starting_cash=0.0):
+        self._portfolio_id = portfolio_id
+        self._client_id = client_id
+        self._cash_balance = 0.0
+        self._net_balance = 0.0
+        self._holdings = {}
+        self._average_prices = {}
+        self._notes = []
+        self._log = TransactionLog()
+
+        if starting_cash > 0:
+            self.deposit(starting_cash)
+
+    # read-only properties
+    def get_portfolio_id(self):
+        return self._portfolio_id
+
+    def get_client_id(self):
+        return self._client_id
+
+    def get_cash_balance(self):
+        return self._cash_balance
+
+    def get_net_balance(self):
+        return self._net_balance
+
+    def get_holdings(self):
+        return dict(self._holdings)
+
+    def get_average_prices(self):
+        return dict(self._average_prices)
+
+    def get_notes(self):
+        return list(self._notes)
+
+    # helper methods
+    def _record(self, transaction_type, total_amount, ticker=None, shares=0, price=0.0):
+        transaction = Transaction(self._portfolio_id, transaction_type, total_amount, ticker, shares, price)
+        self._log.add_transaction(transaction)
+        return transaction
+
+    def _check_shares(self, shares):
+        if not isinstance(shares, int) or shares <= 0:
+            raise ValueError("Shares must be a positive whole number.")
+
+    def _get_net_contributions(self):
+        deposits = sum(t.get_total_amount() for t in self._log.get_transactions_by_type(Transaction.DEPOSIT))
+        withdrawals = sum(t.get_total_amount() for t in self._log.get_transactions_by_type(Transaction.WITHDRAW))
+        return deposits - withdrawals
+
+    # cash
+    def deposit(self, amount):
+        if amount <= 0:
+            raise ValueError("Deposit amount must be positive.")
+        amount = round(amount, 2)
+        self._cash_balance += amount
+        return self._record(Transaction.DEPOSIT, amount)
+
+    def withdraw(self, amount):
+        if amount <= 0:
+            raise ValueError("Withdrawal amount must be positive.")
+        amount = round(amount, 2)
+        if amount > self._cash_balance:
+            raise ValueError("Not enough cash to withdraw that amount.")
+        self._cash_balance -= amount
+        return self._record(Transaction.WITHDRAW, amount)
+
+    # trading
+    def buy(self, stock, shares):
+        self._check_shares(shares)
+        ticker = stock.ticker
+        price = stock.latest_price
+
+        if not self.can_afford(price, shares):
+            raise ValueError(f"Not enough cash to buy {shares} shares of {ticker}.")
+
+        cost = round(price * shares, 2)
+
+        old_shares = self._holdings.get(ticker, 0)
+        old_average = self._average_prices.get(ticker, 0.0)
+        new_shares = old_shares + shares
+        self._average_prices[ticker] = (old_shares * old_average + cost) / new_shares
+
+        self._holdings[ticker] = new_shares
+        self._cash_balance -= cost
+        return self._record(Transaction.BUY, cost, ticker, shares, price)
+
+    def sell(self, stock, shares):
+        self._check_shares(shares)
+        ticker = stock.ticker
+
+        if not self.has_shares(ticker, shares):
+            raise ValueError(f"Not enough shares of {ticker} to sell {shares}.")
+
+        price = stock.latest_price
+        proceeds = round(price * shares, 2)
+
+        self._holdings[ticker] -= shares
+        if self._holdings[ticker] == 0:
+            del self._holdings[ticker]
+            del self._average_prices[ticker]
+
+        self._cash_balance += proceeds
+        return self._record(Transaction.SELL, proceeds, ticker, shares, price)
+
+    def can_afford(self, price, shares):
+        return price * shares <= self._cash_balance
+
+    def has_shares(self, ticker, shares):
+        return self._holdings.get(ticker, 0) >= shares
+
+    # history
+    def get_transactions(self):
+        return self._log.get_transactions()
+
+    # performance
+    def update_net_balance(self, market):
+        stock_value = 0.0
+        for ticker, shares in self._holdings.items():
+            stock_value += shares * market.get_price(ticker)
+        self._net_balance = round(self._cash_balance + stock_value, 2)
+        return self._net_balance
+
+    def get_profit_loss(self, market):
+        return round(self.update_net_balance(market) - self._get_net_contributions(), 2)
+
+    def get_percent_return(self, market):
+        contributed = self._get_net_contributions()
+        if contributed <= 0:
+            return 0.0
+        return round(self.get_profit_loss(market) / contributed * 100, 2)
+
+    def get_health_summary(self, market):
+        value = self.update_net_balance(market)
+        profit_loss = self.get_profit_loss(market)
+        percent = self.get_percent_return(market)
+
+        if percent >= 10:
+            status = "Strong"
+        elif percent >= 0:
+            status = "Stable"
+        elif percent > -10:
+            status = "Weak"
+        else:
+            status = "Critical"
+
+        return (f"Portfolio {self._portfolio_id} ({status})\n"
+                f"  Cash:        ${self._cash_balance:,.2f}\n"
+                f"  Total value: ${value:,.2f}\n"
+                f"  Profit/Loss: ${profit_loss:,.2f} ({percent:+.2f}%)\n"
+                f"  Holdings:    {self._holdings if self._holdings else 'none'}")
+
+    # notes
+    def add_note(self, note):
+        if not note or not note.strip():
+            raise ValueError("Note cannot be empty.")
+        self._notes.append(note.strip())
+
+    def __str__(self):
+        return f"Portfolio {self._portfolio_id} (client {self._client_id}): ${self._cash_balance:,.2f} cash"
