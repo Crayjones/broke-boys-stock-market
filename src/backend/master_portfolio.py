@@ -8,6 +8,9 @@ class MasterPortfolio:
             raise ValueError("That portfolio is already in the master portfolio.")
         self._portfolios.append(portfolio)
 
+    def get_portfolios(self):
+        return self._portfolios
+
     def find_portfolio(self, portfolio_id):
         for portfolio in self._portfolios:
             if portfolio.get_portfolio_id() == portfolio_id:
