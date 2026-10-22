@@ -86,13 +86,16 @@ class Broker:
         if portfolio is None:
             raise ValueError("Portfolio does not exist")
 
-        if type(shares) is not float or shares <= 0:
+        if not isinstance(shares, int) or shares <= 0:
             raise ValueError("Shares must be a positive integer")
 
-        stock = self._market.get_stock(ticker)
+        stock = self._market.stocks.get(ticker)
 
         if stock is None:
             raise ValueError("Stock does not exist")
+
+        if stock.get_latest_Price() is None:
+            raise ValueError("Price not available yet, try again shortly")
 
         return portfolio.buy(stock, shares)
 
@@ -102,12 +105,15 @@ class Broker:
         if portfolio is None:
             raise ValueError("Portfolio does not exist")
 
-        if type(shares) is not float or shares <= 0:
+        if not isinstance(shares, int) or shares <= 0:
             raise ValueError("Shares must be a positive integer")
 
-        stock = self._market.get_stock(ticker)
+        stock = self._market.stocks.get(ticker)
 
         if stock is None:
             raise ValueError("Stock does not exist")
+
+        if stock.get_latest_Price() is None:
+            raise ValueError("Price not available yet, try again shortly")
 
         return portfolio.sell(stock, shares)
