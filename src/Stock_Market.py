@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 from alpaca.trading.client import TradingClient
 from alpaca.data.historical import StockHistoricalDataClient
-from alpaca.data.requests import StockLatestQuoteRequest, StockBarsRequest, StockLatestTradeRequest, StockSnapshotRequest
+from alpaca.data.requests import  StockBarsRequest, StockSnapshotRequest
 from alpaca.data import TimeFrame, DataFeed 
 
 from Stock import Stock 
@@ -34,13 +34,12 @@ class Stock_Market():
 
         threading.Thread(target=self.start_updates, daemon=True).start()
         
-
     def start_updates(self):
         while True:
             self.update_all_stocks()
             time.sleep(60)
 
-    def get_Stock(self, ticker):
+    def get_stock(self, ticker):
         return self.stocks[ticker]
 
     def update_all_stocks(self):
@@ -125,7 +124,7 @@ class Stock_Market():
 
             stock.currency = "USD"
 
-        ### Return Stock objects, not the dictionary
+        ### Return Stock object
         return self.stocks
 
     def get_all_stocks(self):

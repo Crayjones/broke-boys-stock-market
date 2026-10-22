@@ -47,7 +47,7 @@ class Stock:
     def set_company_Name(self, company_Name):
         self.company_Name = company_Name
 
-    def set_latest_Price(self, latest_Price):
+    def set_latest_price(self, latest_Price):
        self.latest_Price = latest_Price
 
     def set_bid_Price(self, bid_Price):
