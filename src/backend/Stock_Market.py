@@ -11,7 +11,6 @@ from alpaca.trading.client import TradingClient
 from alpaca.data.historical import StockHistoricalDataClient
 from alpaca.data.requests import  StockBarsRequest, StockSnapshotRequest
 from alpaca.data import TimeFrame, DataFeed
-
 from .Stock import Stock
 
 class Stock_Market():

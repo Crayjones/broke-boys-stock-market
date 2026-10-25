@@ -73,7 +73,7 @@ class Portfolio:
     def buy(self, stock, shares):
         self._check_shares(shares)
         ticker = stock.ticker
-        price = stock.latest_price
+        price = stock.get_latest_Price()
 
         if not self.can_afford(price, shares):
             raise ValueError(f"Not enough cash to buy {shares} shares of {ticker}.")
@@ -96,7 +96,7 @@ class Portfolio:
         if not self.has_shares(ticker, shares):
             raise ValueError(f"Not enough shares of {ticker} to sell {shares}.")
 
-        price = stock.latest_price
+        price = stock.get_latest_Price()
         proceeds = round(price * shares, 2)
 
         self._holdings[ticker] -= shares
@@ -121,7 +121,7 @@ class Portfolio:
     def update_net_balance(self, market):
         stock_value = 0.0
         for ticker, shares in self._holdings.items():
-            stock_value += shares * market.get_price(ticker)
+            stock_value += shares * market.get_stock(ticker).get_latest_Price()
         self._net_balance = round(self._cash_balance + stock_value, 2)
         return self._net_balance
 

@@ -1,9 +1,5 @@
 from datetime import datetime
-<<<<<<< Updated upstream
-=======
 from .transaction import Transaction
-
->>>>>>> Stashed changes
 
 class Client:
     def __init__(self, client_id, name, email):
@@ -47,7 +43,7 @@ class Client:
         all_transactions = []
         for portfolio in self._portfolios:
             all_transactions.extend(portfolio.get_transactions())
-        all_transactions.sort(key=lambda t: t.get_timestamp())
+        all_transactions.sort(key=Transaction.get_timestamp)
         return all_transactions
 
     def get_summary(self):
