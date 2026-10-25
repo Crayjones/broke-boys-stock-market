@@ -1,4 +1,9 @@
 from datetime import datetime
+<<<<<<< Updated upstream
+=======
+from .transaction import Transaction
+
+>>>>>>> Stashed changes
 
 class Client:
     def __init__(self, client_id, name, email):

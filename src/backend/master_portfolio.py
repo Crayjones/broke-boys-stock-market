@@ -1,3 +1,8 @@
+<<<<<<< Updated upstream
+=======
+from .transaction import Transaction
+
+>>>>>>> Stashed changes
 class MasterPortfolio:
 
     def __init__(self):

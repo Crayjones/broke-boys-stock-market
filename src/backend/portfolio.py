@@ -1,5 +1,5 @@
-from transaction import Transaction
-from transaction_log import TransactionLog
+from .transaction import Transaction
+from .transaction_log import TransactionLog
 
 class Portfolio:
     def __init__(self, portfolio_id, client_id, starting_cash=0.0):
