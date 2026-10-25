@@ -12,7 +12,7 @@ List each of the functions that will need to be developed to complete the Must H
 |---|---|---|---|---|
 | | | | | |
 
-WIP, Using Github Projects/Issues \(https://github.com/orgs/tntechcsc/projects/36/ \), will add picture when done
+WIP, Using [Github Projects/Issues](https://github.com/orgs/tntechcsc/projects/36/views/7?groupedBy%5BcolumnId%5D=Assignees), will add picture when done
 
 > **Markdown Tables:** Each `|` separates a column, and each
 new line creates a row. Copy an existing row to add entries.
