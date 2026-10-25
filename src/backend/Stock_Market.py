@@ -35,7 +35,10 @@ class Stock_Market():
 
     def start_updates(self):
         while True:
-            self.update_all_stocks()
+            try:
+                self.update_all_stocks()
+            except Exception:
+                pass
             time.sleep(5)
 
     def get_stock(self, ticker):
