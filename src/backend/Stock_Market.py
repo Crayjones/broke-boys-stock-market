@@ -10,15 +10,14 @@ from zoneinfo import ZoneInfo
 from alpaca.trading.client import TradingClient
 from alpaca.data.historical import StockHistoricalDataClient
 from alpaca.data.requests import  StockBarsRequest, StockSnapshotRequest
-from alpaca.data import TimeFrame, DataFeed 
-
-from Stock import Stock 
+from alpaca.data import TimeFrame, DataFeed
+from .Stock import Stock
 
 class Stock_Market():
     def __init__(self):
         ### Load environment vars
         load_dotenv()
-        
+
         ### Get vars
         self.api_key = os.getenv("API_KEY")
         self.secret_key = os.getenv("SECRET_KEY")
@@ -33,11 +32,14 @@ class Stock_Market():
             self.stocks[ticker].company_Name = asset.name
 
         threading.Thread(target=self.start_updates, daemon=True).start()
-        
+
     def start_updates(self):
         while True:
-            self.update_all_stocks()
-            time.sleep(60)
+            try:
+                self.update_all_stocks()
+            except Exception:
+                pass
+            time.sleep(5)
 
     def get_stock(self, ticker):
         return self.stocks[ticker]
@@ -49,7 +51,7 @@ class Stock_Market():
             return []
 
         end_date = datetime.now(ZoneInfo("America/Chicago"))
-        start_date = end_date - timedelta(days=7)
+        start_date = end_date - timedelta(days=30)
 
         ### Get the latest market data for all stocks in one request
         snapshots = self.client.get_stock_snapshot(
@@ -128,5 +130,5 @@ class Stock_Market():
         return self.stocks
 
     def get_all_stocks(self):
-        return list(self.stocks.values())   
+        return list(self.stocks.values())
 

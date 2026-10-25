@@ -1,6 +1,5 @@
 from datetime import datetime
-from transaction import Transaction
-
+from .transaction import Transaction
 
 class Client:
     def __init__(self, client_id, name, email):

@@ -1,5 +1,5 @@
-from client import Client
-from portfolio import Portfolio
+from .client import Client
+from .portfolio import Portfolio
 
 class Broker:
     def __init__(self, clients=None, market=None, master_portfolio=None):
