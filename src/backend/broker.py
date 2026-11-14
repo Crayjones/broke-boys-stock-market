@@ -1,11 +1,13 @@
 from .client import Client
 from .portfolio import Portfolio
+from .Stock_Market import Stock_Market
 
 class Broker:
     def __init__(self, clients=None, market=None, master_portfolio=None):
         self._clients = clients.copy() if clients is not None else {}
         self._market = market
         self._master_portfolio = master_portfolio
+        self.Watchlist = []
 
 # Client Logic
     def create_client(self, name, email):
@@ -117,3 +119,32 @@ class Broker:
             raise ValueError("Price not available yet, try again shortly")
 
         return portfolio.sell(stock, shares)
+
+# Watchlist
+def addStock(self):
+    stock_to_add = input("What stock would you like to put on the watchlist (by ticker)\t")
+
+    
+    check = Stock_Market.get_stock(self, stock_to_add.upper())
+
+    if (check == None):
+        print("That ticker doesn't exist.")
+        return
+    else: 
+        self.Watchlist.append(stock_to_add.upper())
+
+def removeStock(self):
+    stock_to_remove = input("What stock would you like to remove (by ticker)?\t")
+
+    if stock_to_remove in self.Watchlist:
+        self.Watchlist.remove(stock_to_remove)
+    else:
+        print("That ticker is not on the watchlist!")
+        return
+
+def printWatchlist(self):
+    i=0
+    for item in self.Watchlist:
+        i+=1
+        print(f"{i}: \n")
+        Stock_Market.get_stock(self,self.Watchlist[item])

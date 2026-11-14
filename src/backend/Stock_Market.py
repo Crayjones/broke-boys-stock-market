@@ -42,8 +42,7 @@ class Stock_Market():
             time.sleep(5)
 
     def get_stock(self, ticker):
-        return self.stocks[ticker]
-
+        return self.stocks.get(ticker, None)
     def update_all_stocks(self):
         tickers = list(self.stocks.keys())
 
