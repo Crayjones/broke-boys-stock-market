@@ -9,7 +9,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.widgets import Static
 
-from frontend.base import EntryScreen, Field, IBMScreen, WorkWithScreen
+from frontend.base import ConfirmScreen, EntryScreen, Field, WorkWithScreen
 from frontend.queries import client_name, leader, money, right, signed, total_value
 
 AUTOSAVE_NOTE = "On - after every change and at sign off"
@@ -25,26 +25,6 @@ def autosave_status(broker) -> str:
     if broker.last_autosave:
         return when(broker.last_autosave)
     return "Not yet this session"
-
-
-class ConfirmScreen(IBMScreen):
-    """IBM i style 'Confirm' display: Enter confirms, F12 returns unchanged."""
-
-    FKEYS = "F12=Cancel"
-
-    def __init__(self, screen_id: str, title: str, lines):
-        self.SCREEN_ID = screen_id
-        self.SCREEN_TITLE = title
-        self.lines = lines
-        super().__init__()
-
-    def compose_body(self) -> ComposeResult:
-        yield Static("Press Enter to confirm your choice. Press F12=Cancel to return "
-                     "and change your choice.", classes="instructions")
-        yield Static("\n".join(self.lines), classes="details")
-
-    def enter_pressed(self) -> None:
-        self.dismiss(True)
 
 
 class SaveMenu(WorkWithScreen):

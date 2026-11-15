@@ -199,13 +199,17 @@ class StockDetailsScreen(IBMScreen):
         company = Text(s.name)
         company.truncate(max(8, self.app.display_size[0] - 58), overflow="ellipsis")
         details.tooltip = s.name
-        details.update("\n".join(leader(label, 20) + "  " + value for label, value in [
+        # signed() colors the change green or red, so keep it as Text (not .plain).
+        lines = []
+        for label, value in [
             ("Ticker", s.ticker), ("Company", company.plain),
-            ("Last price", money(s.price)), ("Change", signed(s.change, s.change_pct).plain),
+            ("Last price", money(s.price)), ("Change", signed(s.change, s.change_pct)),
             ("Bid / Ask", "{} / {}".format(money(s.bid), money(s.ask))),
             ("Day range", "{} - {}".format(money(s.day_low), money(s.day_high))),
             ("Previous close", money(s.prev_close)),
-        ]))
+        ]:
+            lines.append(Text.assemble(leader(label, 20) + "  ", value))
+        details.update(Text("\n").join(lines))
 
         draw_chart(self, s, "F8=Timeframe: ", self.timeframe, self.fetched.get(self.timeframe))
         # The recent closes on the right always come from the last month.
@@ -291,9 +295,11 @@ class StockChartScreen(IBMScreen):
 
     def refresh_data(self):
         s = self.broker.market.get_stock(self.ticker)
-        draw_chart(self, s, "{} {}   Last {}   Change {}   ·   ".format(
-            s.ticker, s.name, money(s.price), signed(s.change, s.change_pct).plain),
-            timeframe=self.timeframe, fetched=self.fetched)
+        # Keep the change colored (green up, red down) in the heading too.
+        heading = Text.assemble(
+            "{} {}   Last {}   Change ".format(s.ticker, s.name, money(s.price)),
+            signed(s.change, s.change_pct), "   ·   ")
+        draw_chart(self, s, heading, timeframe=self.timeframe, fetched=self.fetched)
 
     def action_refresh_screen(self):
         self.app.refresh_stock_prices(self)

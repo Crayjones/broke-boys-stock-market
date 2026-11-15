@@ -39,6 +39,12 @@ class Client:
     def get_portfolios(self):
         return list(self._portfolios)
 
+    def remove_portfolio(self, portfolio_id):
+        for portfolio in self._portfolios:
+            if portfolio.get_portfolio_id() == portfolio_id:
+                self._portfolios.remove(portfolio)
+                return
+
     def get_transactions(self):
         all_transactions = []
         for portfolio in self._portfolios:

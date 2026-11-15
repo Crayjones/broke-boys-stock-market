@@ -4,7 +4,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.widgets import Static
 
-from frontend.base import EntryScreen, Field, WorkWithScreen
+from frontend.base import ConfirmScreen, EntryScreen, Field, WorkWithScreen
 from frontend.screens.health import status_text
 from frontend.queries import (client_name, holdings_value, leader, money, price_of,
                               right, total_value)
@@ -16,7 +16,8 @@ class PortfolioMenu(WorkWithScreen):
     SCREEN_ID = "WRKPF"
     SCREEN_TITLE = "Work with Portfolios"
     FKEYS = "F3=Main menu   F5=Refresh   F6=Create portfolio   F12=Cancel"
-    OPTIONS = {"5": "Work with", "6": "Buy", "7": "Notes", "8": "Transactions", "9": "Health"}
+    OPTIONS = {"4": "Delete", "5": "Work with", "6": "Buy", "7": "Notes", "8": "Transactions",
+               "9": "Health"}
     COLUMNS = [("id", "Portfolio"), ("client", "Client"), ("owner", "Owner"),
                ("cash", "Cash"), ("invested", "Invested"), ("total", "Total value"),
                ("health", "Health")]
@@ -42,6 +43,9 @@ class PortfolioMenu(WorkWithScreen):
                 status_text(health["status"]) if health else "N/A")
 
     def run_option(self, option, key):
+        if option == "4":
+            confirm_delete_portfolio(self, key, self.refresh_with_message)
+            return
         command = {"5": "DSPPF PFL({})", "6": "BUY PFL({})", "7": "WRKNOTE PFL({})",
                    "8": "WRKTRN PFL({})", "9": "DSPHLT PFL({})"}[option]
         self.run_command(command.format(key))
@@ -56,7 +60,7 @@ class PortfolioScreen(WorkWithScreen):
     SCREEN_ID = "DSPPF"
     SCREEN_TITLE = "Work with Portfolio"
     FKEYS = ("F3=Main menu  F5=Refresh  F6=Buy  F7=Sell  F8=Deposit  F9=Withdraw  "
-             "F10=Transactions  F12=Cancel")
+             "F10=Transactions  F11=Delete  F12=Cancel")
     OPTIONS = {"2": "Stock details", "6": "Buy more", "7": "Sell"}
     COLUMNS = [("ticker", "Ticker"), ("name", "Company"), ("shares", "Shares"),
                ("price", "Price"), ("value", "Market value"), ("pct", "% of total")]
@@ -68,6 +72,7 @@ class PortfolioScreen(WorkWithScreen):
         Binding("f8", "cash('DEPOSIT')", show=False, priority=True),
         Binding("f9", "cash('WITHDRAW')", show=False, priority=True),
         Binding("f10", "transactions", show=False, priority=True),
+        Binding("f11", "delete", show=False, priority=True),
     ]
 
     def __init__(self, portfolio_id: str):
@@ -83,6 +88,12 @@ class PortfolioScreen(WorkWithScreen):
 
     def refresh_data(self):
         p = self.portfolio
+        if p is None:  # deleted from another screen
+            self.query_one("#details", Static).update(
+                "Portfolio {} has been deleted. Press F12 to go back.".format(self.portfolio_id))
+            self.EMPTY_TEXT = ""
+            super().refresh_data()
+            return
         invested = holdings_value(self.broker, p)
         self.query_one("#details", Static).update("\n".join([
             leader("Portfolio") + "  " + p.portfolio_id,
@@ -95,6 +106,8 @@ class PortfolioScreen(WorkWithScreen):
 
     def load_rows(self):
         p = self.portfolio
+        if p is None:
+            return
         total = total_value(self.broker, p)
         if total == 0:
             total = 1
@@ -125,6 +138,63 @@ class PortfolioScreen(WorkWithScreen):
 
     def action_transactions(self):
         self.run_command("WRKTRN PFL({})".format(self.portfolio_id))
+
+    def action_delete(self):
+        confirm_delete_portfolio(self, self.portfolio_id, self.close_after_delete)
+
+    def close_after_delete(self, text):
+        """The portfolio is gone, so go back to the previous screen."""
+        self.app.pop_screen()
+        self.app.screen.message(text)
+
+
+def describe_holdings(holdings) -> str:
+    """'AAPL 10, KO 5' (or a count if that's too long)."""
+    if not holdings:
+        return "None"
+    parts = []
+    for ticker, shares in sorted(holdings.items()):
+        parts.append("{} {}".format(ticker, shares))
+    text = ", ".join(parts)
+    if len(text) > 40:
+        text = "{} different stocks".format(len(holdings))
+    return text
+
+
+def confirm_delete_portfolio(screen, portfolio_id, after_delete):
+    """Show what will be lost, delete the portfolio if Enter is pressed, then call
+    after_delete(message)."""
+    broker = screen.broker
+    p = broker.master_portfolio.find_portfolio(portfolio_id)
+    if p is None:
+        screen.error("Portfolio {} no longer exists.".format(portfolio_id))
+        return
+
+    lines = [
+        leader("Portfolio") + "  " + p.portfolio_id,
+        leader("Owner") + "  {} {}".format(p.client_id, client_name(broker, p.client_id)),
+        leader("Available cash") + "  " + money(p.cash),
+        leader("Stocks held") + "  " + describe_holdings(p.holdings),
+        leader("Total value") + "  " + money(total_value(broker, p)),
+        "",
+    ]
+    if p.cash > 0 or p.holdings:
+        lines.append("WARNING: The cash and stocks in this portfolio will be deleted with it.")
+        lines.append("They are not moved anywhere else.")
+    lines.append("Its transaction history is deleted too. This can't be undone.")
+
+    def delete(ok):
+        if not ok:
+            return
+        try:
+            broker.delete_portfolio(portfolio_id)
+        except ValueError as exc:
+            screen.error(str(exc))
+            return
+        after_delete("Portfolio {} deleted.".format(portfolio_id))
+
+    screen.app.push_screen(ConfirmScreen("DLTPF", "Confirm Delete of Portfolio", lines),
+                           callback=delete)
 
 
 def create_portfolio_form(broker, client_id: str = "") -> EntryScreen:

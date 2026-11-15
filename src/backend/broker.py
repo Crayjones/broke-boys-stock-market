@@ -25,10 +25,35 @@ class Broker:
     def get_clients(self):
         return list(self._clients.values())
 
+    def delete_client(self, client_id):
+        client = self.find_client(client_id)
+
+        if client is None:
+            raise ValueError("Client does not exist")
+
+        for portfolio in client.get_portfolios():
+            self.delete_portfolio(portfolio.get_portfolio_id())
+
+        del self._clients[client_id]
+        return client
+
     def find_client(self, client_id):
         return self._clients.get(client_id)
 
 # Portfolio Logic
+    def delete_portfolio(self, portfolio_id):
+        portfolio = self.find_portfolio(portfolio_id)
+
+        if portfolio is None:
+            raise ValueError("Portfolio does not exist")
+
+        client = self.find_client(portfolio.get_client_id())
+        if client is not None:
+            client.remove_portfolio(portfolio_id)
+
+        self._master_portfolio.remove_portfolio(portfolio_id)
+        return portfolio
+
     def create_portfolio(self, client_id, starting_cash=0.0):
         client = self.find_client(client_id)
 

@@ -15,6 +15,7 @@ from textual.strip import Strip
 from textual.widget import Widget
 
 LINE = "#4ce64c"
+DOWN = "#ff5f5f"  # same red the stock list uses for a loss
 BACKGROUND = "#000000"
 GRID = "#16241a"
 GRID_ON_FILL = "#24432a"
@@ -231,12 +232,16 @@ class PriceChart(Widget, can_focus=False):
                 cx, cy = min(chart_w - 1, int(xs[i] // 2)), min(chart_h - 1, int(ys[i] // 4))
                 cells[cy][cx] = ("●", LINE, backgrounds[cy][cx], i == n - 1)
 
-        # 6. Prices on the right, with the latest price tagged in green.
+        # 6. Prices on the right, with the latest price tagged in green, or in
+        #    red when it is below the previous close.
         last_row = min(chart_h - 1, int(dot_y(last) // 4))
         for row, label in tick_rows.items():
             if abs(row - last_row) > 0:
                 self._text(cells, row, chart_w + 2, label, LABEL, bold=True)
-        self._text(cells, last_row, chart_w + 1, last_tag, BACKGROUND, LINE, bold=True)
+        tag_color = LINE
+        if self.reference is not None and last < self.reference:
+            tag_color = DOWN
+        self._text(cells, last_row, chart_w + 1, last_tag, BACKGROUND, tag_color, bold=True)
 
         # 7. Axis line and point labels underneath.
         for cx in range(chart_w):

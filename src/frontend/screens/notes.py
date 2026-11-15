@@ -54,10 +54,6 @@ class NotesScreen(WorkWithScreen):
             return
         self.refresh_with_message("Note {} removed.".format(int(key) + 1))
 
-    def refresh_with_message(self, text):
-        self.refresh_data()
-        self.message(text)
-
     def action_create(self):
         self.run_command("ADDNOTE PFL({})".format(self.portfolio_id))
 

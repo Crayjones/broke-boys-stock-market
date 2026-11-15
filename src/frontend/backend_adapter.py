@@ -200,6 +200,15 @@ class BrokerAdapter:
         self.autosave()
         return portfolio
 
+    def delete_client(self, client_id):
+        """Deletes the client and all of their portfolios."""
+        self._broker.delete_client(client_id.strip().upper())
+        self.autosave()
+
+    def delete_portfolio(self, portfolio_id):
+        self._broker.delete_portfolio(portfolio_id.strip().upper())
+        self.autosave()
+
     def _transaction(self, transaction):
         """Every cash movement and trade ends here, so this is where it auto-saves."""
         self.autosave()
@@ -252,10 +261,10 @@ class BrokerAdapter:
 
     # --- notes (user story 22) ----------------------------------------------------
     def add_note(self, portfolio_id, text):
-        """Notes are dated so deadlines and strategies are easy to follow."""
+        """Notes get the date and time so deadlines and strategies are easy to follow."""
         if not text or not text.strip():
             raise ValueError("Note cannot be empty.")
-        note = datetime.now().strftime("%m/%d/%y") + "  " + text.strip()
+        note = datetime.now().strftime("%m/%d/%y %H:%M") + "  " + text.strip()
         self._broker.add_note(portfolio_id, note)
         self.autosave()
 

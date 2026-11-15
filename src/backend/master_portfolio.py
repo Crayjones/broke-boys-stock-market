@@ -10,6 +10,11 @@ class MasterPortfolio:
             raise ValueError("That portfolio is already in the master portfolio.")
         self._portfolios.append(portfolio)
 
+    def remove_portfolio(self, portfolio_id):
+        portfolio = self.find_portfolio(portfolio_id)
+        if portfolio is not None:
+            self._portfolios.remove(portfolio)
+
     def clear(self):
         self._portfolios.clear()
 

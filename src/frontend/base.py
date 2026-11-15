@@ -431,6 +431,11 @@ class WorkWithScreen(IBMScreen):
         self.render_page()
         self.call_after_refresh(self.fit_page)
 
+    def refresh_with_message(self, text: str) -> None:
+        """Reload the list (e.g. after a delete) and show what happened."""
+        self.refresh_data()
+        self.message(text)
+
     def display_changed(self) -> None:
         self.save_page_options()
         pending = self.pending.copy()
@@ -557,6 +562,26 @@ class WorkWithScreen(IBMScreen):
 
     def run_option(self, option: str, key: str) -> None:
         raise NotImplementedError
+
+
+class ConfirmScreen(IBMScreen):
+    """IBM i style 'Confirm' display: Enter confirms, F12 returns unchanged."""
+
+    FKEYS = "F12=Cancel"
+
+    def __init__(self, screen_id: str, title: str, lines):
+        self.SCREEN_ID = screen_id
+        self.SCREEN_TITLE = title
+        self.lines = lines
+        super().__init__()
+
+    def compose_body(self) -> ComposeResult:
+        yield Static("Press Enter to confirm your choice. Press F12=Cancel to return "
+                     "and change your choice.", classes="instructions")
+        yield Static("\n".join(self.lines), classes="details")
+
+    def enter_pressed(self) -> None:
+        self.dismiss(True)
 
 
 class Field(NamedTuple):
