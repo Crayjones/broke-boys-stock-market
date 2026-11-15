@@ -10,6 +10,9 @@ class MasterPortfolio:
             raise ValueError("That portfolio is already in the master portfolio.")
         self._portfolios.append(portfolio)
 
+    def clear(self):
+        self._portfolios.clear()
+
     def get_portfolios(self):
         return self._portfolios
 

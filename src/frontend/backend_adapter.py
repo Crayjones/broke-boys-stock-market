@@ -2,12 +2,14 @@
 
 All writes go through the existing Broker. Views retain their source object so
 cash, holdings and quotes stay current after transactions or market updates.
+Every write is followed by an auto-save (user story 15).
 """
 
 from dataclasses import dataclass
 from datetime import datetime
 
 from backend.broker import Broker
+from backend.data_manager import DataManager
 from backend.master_portfolio import MasterPortfolio
 
 
@@ -158,10 +160,15 @@ class MasterPortfolioAdapter:
 
 
 class BrokerAdapter:
-    def __init__(self, broker, market, master):
+    def __init__(self, broker, market, master, data_manager=None):
         self._broker = broker
         self.market = MarketAdapter(market)
         self.master_portfolio = MasterPortfolioAdapter(master)
+        self.saves = data_manager if data_manager is not None else DataManager()
+        self.last_autosave = None   # when the game was last auto-saved this session
+        self.autosave_error = None  # why the last auto-save failed, if it did
+        self.loaded_from = None     # name of the save the current game was loaded from
+        self.last_load = None       # LoadReport from that load (values at save time)
 
     def get_clients(self):
         return [ClientView(client) for client in self._broker.get_clients()]
@@ -171,12 +178,18 @@ class BrokerAdapter:
         return ClientView(client) if client is not None else None
 
     def create_client(self, name, email):
-        return ClientView(self._broker.create_client(name, email))
+        client = ClientView(self._broker.create_client(name, email))
+        self.autosave()
+        return client
 
     def create_portfolio(self, client_id):
-        return PortfolioView(self._broker.create_portfolio(client_id.strip().upper()))
+        portfolio = PortfolioView(self._broker.create_portfolio(client_id.strip().upper()))
+        self.autosave()
+        return portfolio
 
     def _transaction(self, transaction):
+        """Every cash movement and trade ends here, so this is where it auto-saves."""
+        self.autosave()
         portfolio = self.master_portfolio.find_portfolio(transaction.get_portfolio_id())
         return TransactionView.from_backend(transaction, portfolio.client_id)
 
@@ -203,13 +216,76 @@ class BrokerAdapter:
             key=lambda transaction: transaction.timestamp,
         )
 
+    # --- watchlist ----------------------------------------------------------------
+    def get_watchlist(self):
+        """The watched stocks, in the order they were added."""
+        stocks = []
+        for ticker in self._broker.get_watchlist():
+            stock = self.market.get_stock(ticker)
+            if stock is not None:
+                stocks.append(stock)
+        return stocks
 
-def build_broker(market=None):
-    """Build the real broker; an existing market can be supplied for offline tests."""
+    def add_to_watchlist(self, ticker):
+        self._broker.add_to_watchlist(ticker)
+        self.autosave()
+
+    def remove_from_watchlist(self, ticker):
+        self._broker.remove_from_watchlist(ticker)
+        self.autosave()
+
+    # --- saved games ------------------------------------------------------------
+    def autosave(self):
+        """Save to the AUTOSAVE slot. A failure never interrupts play; it is
+        remembered in autosave_error and shown on the main menu and WRKSAV."""
+        try:
+            self.saves.autosave(self._broker)
+        except Exception as exc:
+            self.autosave_error = str(exc) or type(exc).__name__
+            return False
+        self.last_autosave = datetime.now()
+        self.autosave_error = None
+        return True
+
+    def list_saves(self):
+        return self.saves.list_saves()
+
+    def save_game(self, name, description="", overwrite=False):
+        return self.saves.save(self._broker, name, description, overwrite=overwrite)
+
+    def delete_save(self, name):
+        self.saves.delete(name)
+
+    def load_game(self, name):
+        """Replace the current game with a saved one; revalue it once prices are in."""
+        report = self.saves.load(self._broker, name)
+        self._loaded(report)
+        return report
+
+    def load_latest_game(self):
+        """Auto-load (user story 16): returns (LoadReport or None, [problems])."""
+        report, problems = self.saves.load_latest(self._broker)
+        if report is not None:
+            self._loaded(report)
+        return report, problems
+
+    def _loaded(self, report):
+        self.loaded_from = report.get_name()
+        self.last_load = report
+
+    def revalue_portfolios(self):
+        """Bring every portfolio's net balance up to the latest market prices."""
+        return self._broker.revalue_portfolios()
+
+
+def build_broker(market=None, data_manager=None):
+    """Build the real broker; an existing market (and save folder, via a
+    DataManager) can be supplied for offline tests."""
     if market is None:
         # Import lazily so offline tests can supply their own market without API access.
         from backend.Stock_Market import Stock_Market
 
         market = Stock_Market()
     master = MasterPortfolio()
-    return BrokerAdapter(Broker(market=market, master_portfolio=master), market, master)
+    return BrokerAdapter(Broker(market=market, master_portfolio=master), market, master,
+                         data_manager)

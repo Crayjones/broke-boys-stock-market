@@ -10,18 +10,18 @@ class Transaction:
     VALID_TYPES = (DEPOSIT, WITHDRAW, BUY, SELL)
 
     def __init__(self, portfolio_id, transaction_type, total_amount,
-                 ticker=None, shares=0, price=0.0):
+                 ticker=None, shares=0, price=0.0, transaction_id=None, timestamp=None):
         if transaction_type not in Transaction.VALID_TYPES:
             raise ValueError(f"Unknown transaction type: {transaction_type}")
-
-        self._transaction_id = uuid.uuid4().hex[:8]
+        
+        self._transaction_id = transaction_id or uuid.uuid4().hex[:8]
         self._portfolio_id = portfolio_id
         self._type = transaction_type
         self._ticker = ticker
         self._shares = shares
         self._price = price
         self._total_amount = total_amount
-        self._timestamp = datetime.now()
+        self._timestamp = timestamp or datetime.now()
 
     # read-only properties
     def get_transaction_id(self):
@@ -57,6 +57,19 @@ class Transaction:
         return (f"[{time}] {self._type} {self._shares} {self._ticker} "
                 f"@ ${self._price:,.2f} = ${self._total_amount:,.2f} "
                 f"(portfolio {self._portfolio_id})")
+
+    # saving and loading
+    def to_dict(self):
+        return {
+            "TransactionID": self._transaction_id,
+            "PortfolioID": self._portfolio_id,
+            "Type": self._type,
+            "Ticker": self._ticker,
+            "Shares": self._shares,
+            "Price": self._price,
+            "TotalAmount": self._total_amount,
+            "Timestamp": self._timestamp.isoformat(),
+        }
 
     def __str__(self):
         return self.get_details()

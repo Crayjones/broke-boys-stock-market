@@ -15,7 +15,7 @@ class StockMenu(WorkWithScreen):
     SCREEN_ID = "WRKSTK"
     SCREEN_TITLE = "Work with Stocks"
     FKEYS = "F3=Main menu   F5=Refresh prices   F12=Cancel   PgUp/PgDn=Page"
-    OPTIONS = {"2": "Display", "6": "Buy"}
+    OPTIONS = {"2": "Display", "6": "Buy", "8": "Add to watchlist"}
     REFRESH_SUCCESS = "Prices refreshed."
     COLUMNS = [("ticker", "Ticker"), ("name", "Company"),
                ("price", "Price"), ("change", "Change")]
@@ -60,6 +60,14 @@ class StockMenu(WorkWithScreen):
         self.render_page()
 
     def run_option(self, option, key):
+        if option == "8":
+            try:
+                self.broker.add_to_watchlist(key)
+            except ValueError as exc:
+                self.error(str(exc))
+                return
+            self.message("{} added to the watchlist.".format(key))
+            return
         self.run_command(("DSPSTK STK({})" if option == "2" else "BUY STK({})").format(key))
 
 

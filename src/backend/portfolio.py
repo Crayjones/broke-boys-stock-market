@@ -118,6 +118,14 @@ class Portfolio:
         return self._log.get_transactions()
 
     # performance
+    def can_value(self, market):
+        """True when the market has a current price for every stock held."""
+        for ticker in self._holdings:
+            stock = market.stocks.get(ticker)
+            if stock is None or stock.get_latest_Price() is None:
+                return False
+        return True
+
     def update_net_balance(self, market):
         stock_value = 0.0
         for ticker, shares in self._holdings.items():
@@ -159,6 +167,30 @@ class Portfolio:
         if not note or not note.strip():
             raise ValueError("Note cannot be empty.")
         self._notes.append(note.strip())
+
+    # saving and loading
+    def to_dict(self):
+        return {
+            "ClientID": self._client_id,
+            "CashBalance": self._cash_balance,
+            "NetBalance": self._net_balance,
+            "Holdings": dict(self._holdings),
+            "AveragePrices": dict(self._average_prices),
+            "Notes": list(self._notes),
+        }
+
+    # loading
+    def restore(self, cash_balance, net_balance, holdings, average_prices, notes, transactions):
+        """Put back a saved portfolio's data without recording new transactions."""
+        if cash_balance < 0:
+            raise ValueError(f"Portfolio {self._portfolio_id} has a negative cash balance.")
+        self._cash_balance = cash_balance
+        self._net_balance = net_balance
+        self._holdings = dict(holdings)
+        self._average_prices = dict(average_prices)
+        self._notes = list(notes)
+        for transaction in transactions:
+            self._log.add_transaction(transaction)
 
     def __str__(self):
         return f"Portfolio {self._portfolio_id} (client {self._client_id}): ${self._cash_balance:,.2f} cash"

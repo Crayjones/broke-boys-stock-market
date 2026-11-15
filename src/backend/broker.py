@@ -1,13 +1,12 @@
 from .client import Client
 from .portfolio import Portfolio
-from .Stock_Market import Stock_Market
 
 class Broker:
     def __init__(self, clients=None, market=None, master_portfolio=None):
         self._clients = clients.copy() if clients is not None else {}
         self._market = market
         self._master_portfolio = master_portfolio
-        self.Watchlist = []
+        self._watchlist = []  # tickers the broker is keeping an eye on
 
 # Client Logic
     def create_client(self, name, email):
@@ -58,6 +57,64 @@ class Broker:
 
     def find_portfolio(self, portfolio_id):
         return self._master_portfolio.find_portfolio(portfolio_id)
+
+    def get_market(self):
+        return self._market
+
+# Watchlist logic
+    def add_to_watchlist(self, ticker):
+        ticker = ticker.strip().upper()
+        if not ticker:
+            raise ValueError("Enter a ticker to add.")
+        if self._market.stocks.get(ticker) is None:
+            raise ValueError(f"{ticker} isn't a stock the market tracks.")
+        if ticker in self._watchlist:
+            raise ValueError(f"{ticker} is already on the watchlist.")
+        self._watchlist.append(ticker)
+
+    def remove_from_watchlist(self, ticker):
+        ticker = ticker.strip().upper()
+        if ticker not in self._watchlist:
+            raise ValueError(f"{ticker} is not on the watchlist.")
+        self._watchlist.remove(ticker)
+
+    def get_watchlist(self):
+        return list(self._watchlist)
+
+# Saved game logic
+    def load_state(self, clients, portfolios, watchlist=()):
+        clients_by_id = {client.get_client_id(): client for client in clients}
+        seen = set()
+        for portfolio in portfolios:
+            if portfolio.get_client_id() not in clients_by_id:
+                raise ValueError(f"Portfolio {portfolio.get_portfolio_id()} belongs to "
+                                 f"unknown client {portfolio.get_client_id()}.")
+            if portfolio.get_portfolio_id() in seen:
+                raise ValueError(f"Portfolio {portfolio.get_portfolio_id()} appears twice.")
+            seen.add(portfolio.get_portfolio_id())
+
+        self._clients = clients_by_id
+        self._watchlist = list(watchlist)
+        self._master_portfolio.clear()
+        for portfolio in portfolios:
+            clients_by_id[portfolio.get_client_id()].add_portfolio(portfolio)
+            self._master_portfolio.add_portfolio(portfolio)
+            # A saved game may hold a stock the market isn't tracking yet.
+            for ticker in portfolio.get_holdings():
+                if ticker not in self._market.stocks:
+                    self._market.add_stock(ticker)
+        for ticker in self._watchlist:
+            if ticker not in self._market.stocks:
+                self._market.add_stock(ticker)
+
+    def revalue_portfolios(self):
+        values = {}
+        for portfolio in self.get_portfolios():
+            if portfolio.can_value(self._market):
+                values[portfolio.get_portfolio_id()] = portfolio.update_net_balance(self._market)
+            else:
+                values[portfolio.get_portfolio_id()] = None
+        return values
         
 # Transaction Logic
     def deposit(self, portfolio_id, amount):
@@ -119,32 +176,3 @@ class Broker:
             raise ValueError("Price not available yet, try again shortly")
 
         return portfolio.sell(stock, shares)
-
-# Watchlist
-def addStock(self):
-    stock_to_add = input("What stock would you like to put on the watchlist (by ticker)\t")
-
-    
-    check = Stock_Market.get_stock(self, stock_to_add.upper())
-
-    if (check == None):
-        print("That ticker doesn't exist.")
-        return
-    else: 
-        self.Watchlist.append(stock_to_add.upper())
-
-def removeStock(self):
-    stock_to_remove = input("What stock would you like to remove (by ticker)?\t")
-
-    if stock_to_remove in self.Watchlist:
-        self.Watchlist.remove(stock_to_remove)
-    else:
-        print("That ticker is not on the watchlist!")
-        return
-
-def printWatchlist(self):
-    i=0
-    for item in self.Watchlist:
-        i+=1
-        print(f"{i}: \n")
-        Stock_Market.get_stock(self,self.Watchlist[item])

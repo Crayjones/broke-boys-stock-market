@@ -2,7 +2,7 @@ from datetime import datetime
 from .transaction import Transaction
 
 class Client:
-    def __init__(self, client_id, name, email):
+    def __init__(self, client_id, name, email, account_created=None):
         if not name or not name.strip():
             raise ValueError("Client name cannot be empty.")
         if not email or "@" not in email:
@@ -11,7 +11,7 @@ class Client:
         self._client_id = client_id
         self._name = name.strip()
         self._email = email.strip()
-        self._account_created = datetime.now()
+        self._account_created = account_created or datetime.now()
         self._portfolios = []
 
     # read-only properties
@@ -53,6 +53,14 @@ class Client:
                 f"  Joined:     {created}\n"
                 f"  Portfolios: {len(self._portfolios)}\n"
                 f"  Total cash: ${total_cash:,.2f}")
+
+    # saving
+    def to_dict(self):
+        return {
+            "Name": self._name,
+            "Email": self._email,
+            "AccountCreated": self._account_created.isoformat(),
+        }
 
     def __str__(self):
         return f"{self._name} ({self._client_id})"

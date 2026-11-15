@@ -43,6 +43,18 @@ class Stock_Market():
 
     def get_stock(self, ticker):
         return self.stocks.get(ticker, None)
+
+    def add_stock(self, ticker):
+        if ticker in self.stocks:
+            return self.stocks[ticker]
+        stock = Stock(ticker=ticker)
+        try:
+            stock.company_Name = self.trading_Client.get_asset(ticker).name
+        except Exception:
+            stock.company_Name = ticker
+        self.stocks[ticker] = stock
+        return stock
+
     def update_all_stocks(self):
         tickers = list(self.stocks.keys())
 
@@ -79,7 +91,8 @@ class Stock_Market():
         )
 
         ### Update each existing Stock instance
-        for ticker, stock in self.stocks.items():
+        ### list() so a ticker added by add_stock mid-update can't break the loop
+        for ticker, stock in list(self.stocks.items()):
             snapshot = snapshots.get(ticker)
 
             ### Historical daily prices
@@ -130,4 +143,3 @@ class Stock_Market():
 
     def get_all_stocks(self):
         return list(self.stocks.values())
-
