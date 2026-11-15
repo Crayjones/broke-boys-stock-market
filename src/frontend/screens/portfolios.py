@@ -5,6 +5,7 @@ from textual.binding import Binding
 from textual.widgets import Static
 
 from frontend.base import EntryScreen, Field, WorkWithScreen
+from frontend.screens.health import status_text
 from frontend.queries import (client_name, holdings_value, leader, money, price_of,
                               right, total_value)
 
@@ -15,9 +16,10 @@ class PortfolioMenu(WorkWithScreen):
     SCREEN_ID = "WRKPF"
     SCREEN_TITLE = "Work with Portfolios"
     FKEYS = "F3=Main menu   F5=Refresh   F6=Create portfolio   F12=Cancel"
-    OPTIONS = {"5": "Work with", "6": "Buy", "8": "Transactions"}
+    OPTIONS = {"5": "Work with", "6": "Buy", "7": "Notes", "8": "Transactions", "9": "Health"}
     COLUMNS = [("id", "Portfolio"), ("client", "Client"), ("owner", "Owner"),
-               ("cash", "Cash"), ("invested", "Invested"), ("total", "Total value")]
+               ("cash", "Cash"), ("invested", "Invested"), ("total", "Total value"),
+               ("health", "Health")]
 
     def __init__(self, client_id: str = ""):
         super().__init__()
@@ -33,12 +35,15 @@ class PortfolioMenu(WorkWithScreen):
             if self.client_id and p.client_id != self.client_id:
                 continue
             invested = holdings_value(self.broker, p)
+            health = self.broker.get_portfolio_health(p.portfolio_id)
             yield p.portfolio_id, (
                 p.portfolio_id, p.client_id, client_name(self.broker, p.client_id),
-                right(money(p.cash)), right(money(invested)), right(money(total_value(self.broker, p))))
+                right(money(p.cash)), right(money(invested)), right(money(total_value(self.broker, p))),
+                status_text(health["status"]) if health else "N/A")
 
     def run_option(self, option, key):
-        command = {"5": "DSPPF PFL({})", "6": "BUY PFL({})", "8": "WRKTRN PFL({})"}[option]
+        command = {"5": "DSPPF PFL({})", "6": "BUY PFL({})", "7": "WRKNOTE PFL({})",
+                   "8": "WRKTRN PFL({})", "9": "DSPHLT PFL({})"}[option]
         self.run_command(command.format(key))
 
     def action_create(self):

@@ -51,6 +51,10 @@ class PortfolioView:
         return self._portfolio.get_cash_balance()
 
     @property
+    def notes(self):
+        return self._portfolio.get_notes()
+
+    @property
     def holdings(self):
         return self._portfolio.get_holdings()
 
@@ -146,6 +150,15 @@ class MarketAdapter:
     def refresh_prices(self):
         return self._market.update_all_stocks()
 
+    def get_price_history(self, ticker, days):
+        """(dates, closes) for the last `days` days (user story 17). A market
+        without get_price_history only has its recent closes, with no dates."""
+        if hasattr(self._market, "get_price_history"):
+            return self._market.get_price_history(ticker, days)
+        stock = self.get_stock(ticker)
+        closes = stock.history if stock is not None else []
+        return [None] * len(closes), closes
+
 
 class MasterPortfolioAdapter:
     def __init__(self, master):
@@ -215,6 +228,40 @@ class BrokerAdapter:
              for transaction in portfolio.get_transactions()],
             key=lambda transaction: transaction.timestamp,
         )
+
+    # --- portfolio health (user story 14) -----------------------------------------
+    def get_portfolio_health(self, portfolio_id):
+        return self._broker.get_portfolio_health(portfolio_id)
+
+    # --- dividends (user story 18) ------------------------------------------------
+    def pay_dividend(self, ticker, amount_per_share):
+        transactions = self._broker.pay_dividend(ticker, amount_per_share)
+        self.autosave()
+        return transactions
+
+    def holders_of(self, ticker):
+        """(number of portfolios, total shares) that own a stock."""
+        portfolios = 0
+        shares = 0
+        for portfolio in self.master_portfolio.get_portfolios():
+            owned = portfolio.holdings.get(ticker, 0)
+            if owned > 0:
+                portfolios += 1
+                shares += owned
+        return portfolios, shares
+
+    # --- notes (user story 22) ----------------------------------------------------
+    def add_note(self, portfolio_id, text):
+        """Notes are dated so deadlines and strategies are easy to follow."""
+        if not text or not text.strip():
+            raise ValueError("Note cannot be empty.")
+        note = datetime.now().strftime("%m/%d/%y") + "  " + text.strip()
+        self._broker.add_note(portfolio_id, note)
+        self.autosave()
+
+    def remove_note(self, portfolio_id, index):
+        self._broker.remove_note(portfolio_id, index)
+        self.autosave()
 
     # --- watchlist ----------------------------------------------------------------
     def get_watchlist(self):

@@ -61,7 +61,7 @@ class Broker:
     def get_market(self):
         return self._market
 
-# Watchlist logic
+# Watchlist logic (user story 23)
     def add_to_watchlist(self, ticker):
         ticker = ticker.strip().upper()
         if not ticker:
@@ -80,6 +80,43 @@ class Broker:
 
     def get_watchlist(self):
         return list(self._watchlist)
+
+# Dividend logic
+    def pay_dividend(self, ticker, amount_per_share):
+        ticker = ticker.strip().upper()
+        if amount_per_share <= 0:
+            raise ValueError("Dividend per share must be positive.")
+
+        transactions = []
+        for portfolio in self.get_portfolios():
+            if portfolio.get_holdings().get(ticker, 0) > 0:
+                transactions.append(portfolio.pay_dividend(ticker, amount_per_share))
+
+        if not transactions:
+            raise ValueError(f"No portfolio owns {ticker}, so there is no one to pay.")
+        return transactions
+
+# Health logic
+    def get_portfolio_health(self, portfolio_id):
+        portfolio = self.find_portfolio(portfolio_id)
+        if portfolio is None:
+            raise ValueError("Portfolio does not exist")
+        if not portfolio.can_value(self._market):
+            return None
+        return portfolio.get_health(self._market)
+
+# Notes logic
+    def add_note(self, portfolio_id, note):
+        portfolio = self.find_portfolio(portfolio_id)
+        if portfolio is None:
+            raise ValueError("Portfolio does not exist")
+        portfolio.add_note(note)
+
+    def remove_note(self, portfolio_id, index):
+        portfolio = self.find_portfolio(portfolio_id)
+        if portfolio is None:
+            raise ValueError("Portfolio does not exist")
+        portfolio.remove_note(index)
 
 # Saved game logic
     def load_state(self, clients, portfolios, watchlist=()):

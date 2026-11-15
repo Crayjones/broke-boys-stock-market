@@ -1,4 +1,7 @@
+import asyncio
+
 from rich.text import Text
+from textual import work
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
@@ -15,7 +18,7 @@ class StockMenu(WorkWithScreen):
     SCREEN_ID = "WRKSTK"
     SCREEN_TITLE = "Work with Stocks"
     FKEYS = "F3=Main menu   F5=Refresh prices   F12=Cancel   PgUp/PgDn=Page"
-    OPTIONS = {"2": "Display", "6": "Buy", "8": "Add to watchlist"}
+    OPTIONS = {"2": "Display", "6": "Buy", "7": "Pay dividend", "8": "Add to watchlist"}
     REFRESH_SUCCESS = "Prices refreshed."
     COLUMNS = [("ticker", "Ticker"), ("name", "Company"),
                ("price", "Price"), ("change", "Change")]
@@ -68,6 +71,9 @@ class StockMenu(WorkWithScreen):
                 return
             self.message("{} added to the watchlist.".format(key))
             return
+        if option == "7":
+            self.run_command("PAYDIV STK({})".format(key))
+            return
         self.run_command(("DSPSTK STK({})" if option == "2" else "BUY STK({})").format(key))
 
 
@@ -76,15 +82,74 @@ def session_labels(count: int):
     return ["T-{}".format(count - 1 - i) if i < count - 1 else "Latest" for i in range(count)]
 
 
-def draw_chart(screen, stock, heading_prefix: str = "") -> list:
-    """Fill a screen's #price-chart, #chart-heading and #range from the backend's
-    price_History (daily closes, oldest first). Returns the closes plotted."""
-    history = [price for price in stock.history if price is not None]
-    labels = session_labels(len(history))
+# Price timeframes (user story 17): code, name, calendar days to fetch.
+# 1W and 1M use the closes the market already loads; 3M and 1Y are fetched.
+TIMEFRAMES = [("1W", "1 week", 7), ("1M", "1 month", 31),
+              ("3M", "3 months", 92), ("1Y", "1 year", 366)]
+LOADED_TIMEFRAMES = ("1W", "1M")
+
+
+def timeframe_name(code):
+    for timeframe_code, name, days in TIMEFRAMES:
+        if timeframe_code == code:
+            return name
+    return code
+
+
+def timeframe_days(code):
+    for timeframe_code, name, days in TIMEFRAMES:
+        if timeframe_code == code:
+            return days
+    return 31
+
+
+def next_timeframe(code):
+    codes = [timeframe_code for timeframe_code, name, days in TIMEFRAMES]
+    return codes[(codes.index(code) + 1) % len(codes)]
+
+
+def timeframe_picker(code) -> str:
+    """'1W [1M] 3M 1Y' with the chosen one in brackets."""
+    parts = []
+    for timeframe_code, name, days in TIMEFRAMES:
+        parts.append("[" + timeframe_code + "]" if timeframe_code == code else timeframe_code)
+    return " ".join(parts)
+
+
+def date_labels(dates):
+    labels = []
+    for day in dates:
+        labels.append(day.strftime("%m/%d") if day is not None else "")
+    return labels
+
+
+def draw_chart(screen, stock, heading_prefix="", timeframe="1M", fetched=None) -> list:
+    """Fill a screen's #price-chart, #chart-heading and #range. Uses the backend's
+    price_History (daily closes, oldest first) for 1W and 1M, or `fetched`
+    (dates, closes) for longer timeframes. Returns the closes plotted."""
+    if fetched is not None:
+        dates, closes = fetched
+        history = []
+        days = []
+        for day, price in zip(dates, closes):
+            if price is not None:
+                history.append(price)
+                days.append(day)
+        labels = date_labels(days)
+        if not any(labels):
+            labels = session_labels(len(history))
+    else:
+        history = [price for price in stock.history if price is not None]
+        if timeframe == "1W":
+            history = history[-5:]  # about one week of trading days
+        labels = session_labels(len(history))
+
     screen.query_one("#price-chart", PriceChart).set_data(history, labels, stock.prev_close)
+    sessions = "{} session{}".format(len(history), "" if len(history) == 1 else "s")
     screen.query_one("#chart-heading", Static).update(heading_prefix + (
-        "Daily closes, last {} session{}".format(len(history), "" if len(history) == 1 else "s")
-        if history else "Daily closes"))
+        "{}  Daily closes, {} ({})".format(timeframe_picker(timeframe), timeframe_name(timeframe),
+                                           sessions)
+        if history else "{}  Daily closes".format(timeframe_picker(timeframe))))
     if history:
         legend = "  Period low {}   high {}".format(money(min(history)), money(max(history)))
         if stock.prev_close is not None:
@@ -107,12 +172,15 @@ class StockDetailsScreen(IBMScreen):
     BINDINGS = [
         Binding("f6", "trade('BUY')", show=False, priority=True),
         Binding("f7", "trade('SELL')", show=False, priority=True),
+        Binding("f8", "next_timeframe", show=False, priority=True),
         Binding("f10", "full_chart", show=False, priority=True),
     ]
 
     def __init__(self, ticker: str):
         super().__init__()
         self.ticker = ticker
+        self.timeframe = "1M"
+        self.fetched = {}  # timeframe code -> (dates, closes) fetched from the market
 
     def compose_body(self) -> ComposeResult:
         # Quote on the left, recent closes on the right, chart across the bottom.
@@ -139,7 +207,9 @@ class StockDetailsScreen(IBMScreen):
             ("Previous close", money(s.prev_close)),
         ]))
 
-        history = draw_chart(self, s)
+        draw_chart(self, s, "F8=Timeframe: ", self.timeframe, self.fetched.get(self.timeframe))
+        # The recent closes on the right always come from the last month.
+        history = [price for price in s.history if price is not None]
         labels = session_labels(len(history))
         rows = [(label, right(money(price)))
                 for label, price in reversed(list(zip(labels, history))[-self.RECENT_ROWS:])]
@@ -160,7 +230,32 @@ class StockDetailsScreen(IBMScreen):
         self.run_command("{} STK({})".format(action, self.ticker))
 
     def action_full_chart(self):
-        self.app.push_screen(StockChartScreen(self.ticker))
+        self.app.push_screen(StockChartScreen(self.ticker, self.timeframe,
+                                              self.fetched.get(self.timeframe)))
+
+    def action_next_timeframe(self):
+        """F8: 1W -> 1M -> 3M -> 1Y -> 1W ..."""
+        self.timeframe = next_timeframe(self.timeframe)
+        if self.timeframe in LOADED_TIMEFRAMES or self.timeframe in self.fetched:
+            self.refresh_data()
+            self.message("Showing {}.".format(timeframe_name(self.timeframe)))
+            return
+        self.message("Loading {} of prices...".format(timeframe_name(self.timeframe)))
+        self.fetch_timeframe(self.timeframe)
+
+    @work(group="timeframe", exclusive=True, exit_on_error=False)
+    async def fetch_timeframe(self, code):
+        """Get a longer price history from the market without freezing the screen."""
+        try:
+            data = await asyncio.to_thread(self.broker.market.get_price_history,
+                                           self.ticker, timeframe_days(code))
+        except Exception as exc:
+            self.error("Unable to load {}: {}".format(timeframe_name(code), exc))
+            return
+        self.fetched[code] = data
+        if self.timeframe == code and self.is_attached:
+            self.refresh_data()
+            self.message("Showing {}.".format(timeframe_name(code)))
 
     def on_click(self, event):
         # The chart is read-only; clicks leave the command field and cursor alone.
@@ -182,10 +277,12 @@ class StockChartScreen(IBMScreen):
 
     BINDINGS = [Binding("f10", "cancel", show=False, priority=True)]
 
-    def __init__(self, ticker: str):
+    def __init__(self, ticker: str, timeframe: str = "1M", fetched=None):
         self.SCREEN_TITLE = "Price Chart - " + ticker
         super().__init__()
         self.ticker = ticker
+        self.timeframe = timeframe
+        self.fetched = fetched
 
     def compose_body(self) -> ComposeResult:
         yield Static("", id="chart-heading", classes="instructions")
@@ -195,7 +292,8 @@ class StockChartScreen(IBMScreen):
     def refresh_data(self):
         s = self.broker.market.get_stock(self.ticker)
         draw_chart(self, s, "{} {}   Last {}   Change {}   ·   ".format(
-            s.ticker, s.name, money(s.price), signed(s.change, s.change_pct).plain))
+            s.ticker, s.name, money(s.price), signed(s.change, s.change_pct).plain),
+            timeframe=self.timeframe, fetched=self.fetched)
 
     def action_refresh_screen(self):
         self.app.refresh_stock_prices(self)
