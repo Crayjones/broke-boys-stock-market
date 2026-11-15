@@ -56,6 +56,40 @@ class Broker:
 
     def find_portfolio(self, portfolio_id):
         return self._master_portfolio.find_portfolio(portfolio_id)
+
+    def get_market(self):
+        return self._market
+
+# Saved game logic
+    def load_state(self, clients, portfolios):
+        clients_by_id = {client.get_client_id(): client for client in clients}
+        seen = set()
+        for portfolio in portfolios:
+            if portfolio.get_client_id() not in clients_by_id:
+                raise ValueError(f"Portfolio {portfolio.get_portfolio_id()} belongs to "
+                                 f"unknown client {portfolio.get_client_id()}.")
+            if portfolio.get_portfolio_id() in seen:
+                raise ValueError(f"Portfolio {portfolio.get_portfolio_id()} appears twice.")
+            seen.add(portfolio.get_portfolio_id())
+
+        self._clients = clients_by_id
+        self._master_portfolio.clear()
+        for portfolio in portfolios:
+            clients_by_id[portfolio.get_client_id()].add_portfolio(portfolio)
+            self._master_portfolio.add_portfolio(portfolio)
+            # A saved game may hold a stock the market isn't tracking yet.
+            for ticker in portfolio.get_holdings():
+                if ticker not in self._market.stocks:
+                    self._market.add_stock(ticker)
+
+    def revalue_portfolios(self):
+        values = {}
+        for portfolio in self.get_portfolios():
+            if portfolio.can_value(self._market):
+                values[portfolio.get_portfolio_id()] = portfolio.update_net_balance(self._market)
+            else:
+                values[portfolio.get_portfolio_id()] = None
+        return values
         
 # Transaction Logic
     def deposit(self, portfolio_id, amount):

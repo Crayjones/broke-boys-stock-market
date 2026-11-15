@@ -108,7 +108,7 @@ def format_table(columns, rows, gap: int = 2, max_width: Optional[int] = None):
     if max_width is not None:
         excess = sum(widths) + gap * (len(widths) - 1) - max_width
         descriptive = [i for i, (key, _) in enumerate(columns)
-                       if key in {"name", "owner", "email", "sector"}]
+                       if key in {"name", "owner", "email", "sector", "description"}]
         for i in sorted(descriptive, key=lambda i: widths[i], reverse=True):
             if excess <= 0:
                 break
