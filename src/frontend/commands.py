@@ -12,6 +12,7 @@ from frontend.screens.clients import ClientDetailsScreen, ClientMenu, create_cli
 from frontend.screens.master import MasterPortfolioScreen
 from frontend.screens.portfolios import (PortfolioMenu, PortfolioScreen, cash_form,
                                          create_portfolio_form)
+from frontend.screens.saves import SaveMenu, save_game_form
 from frontend.screens.stocks import StockDetailsScreen, StockMenu
 from frontend.screens.trading import TradingScreen
 from frontend.screens.transactions import TransactionMenu
@@ -19,7 +20,7 @@ from frontend.screens.transactions import TransactionMenu
 PARAM_RE = re.compile(r"([A-Z]+)\(([^)]*)\)")
 
 HELP = ("Commands: MAIN WRKCLI DSPCLI CRTCLI WRKPF DSPPF CRTPF WRKSTK DSPSTK "
-        "BUY SELL DEPOSIT WITHDRAW WRKTRN WRKMST DSPSIZ SIGNOFF")
+        "BUY SELL DEPOSIT WITHDRAW WRKTRN WRKMST WRKSAV SAVGAM DSPSIZ SIGNOFF")
 
 # Retain DDS aliases as column-layout preferences; every menu fills the window.
 DISPLAY_ALIASES = {"*DS3": "*DS3", "DS3": "*DS3", "80": "*DS3", "24X80": "*DS3",
@@ -200,3 +201,11 @@ class CommandProcessor:
 
     def cmd_wrkmst(self, params, positional):
         self._open(MasterPortfolioScreen())
+
+    # --- saved games ----------------------------------------------------------
+    def cmd_wrksav(self, params, positional):
+        self._open(SaveMenu())
+
+    def cmd_savgam(self, params, positional):
+        """SAVGAM opens the save form; SAVGAM NAME(X) fills in the name."""
+        self._open_form(save_game_form(self.broker, self._arg(params, positional, "NAME")))

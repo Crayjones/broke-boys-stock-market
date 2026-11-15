@@ -3,6 +3,7 @@ from textual.widgets import Static
 
 from frontend.base import IBMScreen
 from frontend.queries import holdings_value, money
+from frontend.screens.saves import autosave_status
 
 MENU = [
     ("1", "Work with clients", "WRKCLI"),
@@ -10,6 +11,8 @@ MENU = [
     ("3", "Work with stocks", "WRKSTK"),
     ("4", "Work with transactions", "WRKTRN"),
     ("5", "Master portfolio overview", "WRKMST"),
+    ("6", "Manage saved games", "WRKSAV"),
+    ("7", "Save current game", "SAVGAM"),
 ]
 
 
@@ -24,7 +27,6 @@ class MainMenu(IBMScreen):
         yield Static("")
         for number, text, command in MENU:
             yield Static("     {:>2}. {:<40}{}".format(number, text, command), classes="menuitem")
-        yield Static("")
         yield Static("     90. Sign off", classes="menuitem")
         yield Static("")
         yield Static("", id="summary")
@@ -40,9 +42,11 @@ class MainMenu(IBMScreen):
             "   Clients . . . . . . . :  {}\n"
             "   Portfolios  . . . . . :  {}\n"
             "   Cash on hand  . . . . :  {}\n"
-            "   Managed value . . . . :  {}".format(
+            "   Managed value . . . . :  {}\n"
+            "   Last auto-save  . . . :  {}".format(
                 len(broker.get_clients()), len(portfolios), money(cash),
-                money(cash + invested if invested is not None else None))
+                money(cash + invested if invested is not None else None),
+                autosave_status(broker))
         )
 
     def handle_input(self, text: str) -> bool:
