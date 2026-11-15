@@ -47,6 +47,12 @@ class Portfolio:
         if not isinstance(shares, int) or shares <= 0:
             raise ValueError("Shares must be a positive whole number.")
 
+    def _get_dividends(self):
+        total = 0.0
+        for transaction in self._log.get_transactions_by_type(Transaction.DIVIDEND):
+            total += transaction.get_total_amount()
+        return total
+
     def _get_net_contributions(self):
         deposits = sum(t.get_total_amount() for t in self._log.get_transactions_by_type(Transaction.DEPOSIT))
         withdrawals = sum(t.get_total_amount() for t in self._log.get_transactions_by_type(Transaction.WITHDRAW))
@@ -107,6 +113,18 @@ class Portfolio:
         self._cash_balance += proceeds
         return self._record(Transaction.SELL, proceeds, ticker, shares, price)
 
+    # dividends
+    def pay_dividend(self, ticker, amount_per_share):
+        """Add (dividend per share x shares owned) to cash."""
+        shares = self._holdings.get(ticker, 0)
+        if shares == 0:
+            raise ValueError(f"Portfolio {self._portfolio_id} doesn't own any {ticker}.")
+        if amount_per_share <= 0:
+            raise ValueError("Dividend per share must be positive.")
+        total = round(shares * amount_per_share, 2)
+        self._cash_balance += total
+        return self._record(Transaction.DIVIDEND, total, ticker, shares, amount_per_share)
+
     def can_afford(self, price, shares):
         return price * shares <= self._cash_balance
 
@@ -142,19 +160,54 @@ class Portfolio:
             return 0.0
         return round(self.get_profit_loss(market) / contributed * 100, 2)
 
+    def get_health_status(self, percent):
+        if percent >= 10:
+            return "Strong"
+        elif percent >= 0:
+            return "Stable"
+        elif percent > -10:
+            return "Weak"
+        else:
+            return "Critical"
+
+    def get_health(self, market):
+        value = self.update_net_balance(market)
+        percent = self.get_percent_return(market)
+        stock_value = value - self._cash_balance
+
+        largest_ticker = None
+        largest_value = 0.0
+        days_change = 0.0
+        for ticker, shares in self._holdings.items():
+            stock = market.get_stock(ticker)
+            holding_value = shares * stock.get_latest_Price()
+            if holding_value > largest_value:
+                largest_ticker = ticker
+                largest_value = holding_value
+            history = stock.get_price_History()
+            if history and len(history) >= 2:
+                days_change += shares * (stock.get_latest_Price() - history[-2])
+
+        return {
+            "status": self.get_health_status(percent),
+            "value": value,
+            "cash": self._cash_balance,
+            "stock_value": round(stock_value, 2),
+            "contributed": round(self._get_net_contributions(), 2),
+            "profit_loss": self.get_profit_loss(market),
+            "percent": percent,
+            "dividends": round(self._get_dividends(), 2),
+            "holdings": len(self._holdings),
+            "largest_ticker": largest_ticker,
+            "largest_value": round(largest_value, 2),
+            "days_change": round(days_change, 2),
+        }
+
     def get_health_summary(self, market):
         value = self.update_net_balance(market)
         profit_loss = self.get_profit_loss(market)
         percent = self.get_percent_return(market)
-
-        if percent >= 10:
-            status = "Strong"
-        elif percent >= 0:
-            status = "Stable"
-        elif percent > -10:
-            status = "Weak"
-        else:
-            status = "Critical"
+        status = self.get_health_status(percent)
 
         return (f"Portfolio {self._portfolio_id} ({status})\n"
                 f"  Cash:        ${self._cash_balance:,.2f}\n"
@@ -167,6 +220,11 @@ class Portfolio:
         if not note or not note.strip():
             raise ValueError("Note cannot be empty.")
         self._notes.append(note.strip())
+
+    def remove_note(self, index):
+        if index < 0 or index >= len(self._notes):
+            raise ValueError("That note doesn't exist.")
+        self._notes.pop(index)
 
     # saving and loading
     def to_dict(self):

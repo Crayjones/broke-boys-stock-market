@@ -17,11 +17,14 @@ from frontend.screens.stocks import StockDetailsScreen, StockMenu
 from frontend.screens.trading import TradingScreen
 from frontend.screens.transactions import TransactionMenu
 from frontend.screens.watchlist import WatchlistScreen, add_to_watchlist_form
+from frontend.screens.health import HealthScreen
+from frontend.screens.notes import NotesScreen, add_note_form
+from frontend.screens.dividends import pay_dividend_form
 
 PARAM_RE = re.compile(r"([A-Z]+)\(([^)]*)\)")
 
 HELP = ("Commands: MAIN WRKCLI DSPCLI CRTCLI WRKPF DSPPF CRTPF WRKSTK DSPSTK "
-        "BUY SELL DEPOSIT WITHDRAW WRKTRN WRKMST WRKSAV SAVGAM WRKWCH ADDWCH DSPSIZ SIGNOFF")
+        "BUY SELL DEPOSIT WITHDRAW WRKTRN WRKMST WRKSAV SAVGAM WRKWCH ADDWCH DSPHLT WRKNOTE ADDNOTE PAYDIV DSPSIZ SIGNOFF")
 
 # Retain DDS aliases as column-layout preferences; every menu fills the window.
 DISPLAY_ALIASES = {"*DS3": "*DS3", "DS3": "*DS3", "80": "*DS3", "24X80": "*DS3",
@@ -202,6 +205,28 @@ class CommandProcessor:
 
     def cmd_wrkmst(self, params, positional):
         self._open(MasterPortfolioScreen())
+
+    # --- portfolio health, notes, dividends ------------------------------------
+    def cmd_dsphlt(self, params, positional):
+        """DSPHLT PFL(P001) - portfolio health (user story 14)."""
+        pf, problem = self._need_portfolio(self._arg(params, positional, "PFL"))
+        if problem:
+            return problem
+        self._open(HealthScreen(pf.portfolio_id))
+
+    def cmd_wrknote(self, params, positional):
+        """WRKNOTE PFL(P001) - a portfolio's notes (user story 22)."""
+        pf, problem = self._need_portfolio(self._arg(params, positional, "PFL"))
+        if problem:
+            return problem
+        self._open(NotesScreen(pf.portfolio_id))
+
+    def cmd_addnote(self, params, positional):
+        self._open_form(add_note_form(self.broker, self._arg(params, positional, "PFL").upper()))
+
+    def cmd_paydiv(self, params, positional):
+        """PAYDIV STK(KO) - pay a dividend to everyone who owns the stock (user story 18)."""
+        self._open_form(pay_dividend_form(self.broker, self._arg(params, positional, "STK").upper()))
 
     # --- watchlist ------------------------------------------------------------
     def cmd_wrkwch(self, params, positional):

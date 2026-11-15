@@ -143,3 +143,26 @@ class Stock_Market():
 
     def get_all_stocks(self):
         return list(self.stocks.values())
+
+    def get_price_history(self, ticker, days):
+        end_date = datetime.now(ZoneInfo("America/Chicago"))
+        start_date = end_date - timedelta(days=days)
+
+        bars = self.client.get_stock_bars(
+            StockBarsRequest(
+                symbol_or_symbols=ticker,
+                timeframe=TimeFrame.Day,
+                start=start_date,
+                end=end_date,
+                feed=DataFeed.IEX
+            )
+        )
+
+        df = bars.df
+        if df.empty:
+            return [], []
+
+        df = df.loc[ticker].sort_index()
+        dates = [timestamp.date() for timestamp in df.index]
+        closes = df["close"].astype(float).tolist()
+        return dates, closes
