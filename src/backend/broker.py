@@ -6,6 +6,7 @@ class Broker:
         self._clients = clients.copy() if clients is not None else {}
         self._market = market
         self._master_portfolio = master_portfolio
+        self._watchlist = []  # tickers the broker is keeping an eye on
 
 # Client Logic
     def create_client(self, name, email):
@@ -60,8 +61,28 @@ class Broker:
     def get_market(self):
         return self._market
 
+# Watchlist logic
+    def add_to_watchlist(self, ticker):
+        ticker = ticker.strip().upper()
+        if not ticker:
+            raise ValueError("Enter a ticker to add.")
+        if self._market.stocks.get(ticker) is None:
+            raise ValueError(f"{ticker} isn't a stock the market tracks.")
+        if ticker in self._watchlist:
+            raise ValueError(f"{ticker} is already on the watchlist.")
+        self._watchlist.append(ticker)
+
+    def remove_from_watchlist(self, ticker):
+        ticker = ticker.strip().upper()
+        if ticker not in self._watchlist:
+            raise ValueError(f"{ticker} is not on the watchlist.")
+        self._watchlist.remove(ticker)
+
+    def get_watchlist(self):
+        return list(self._watchlist)
+
 # Saved game logic
-    def load_state(self, clients, portfolios):
+    def load_state(self, clients, portfolios, watchlist=()):
         clients_by_id = {client.get_client_id(): client for client in clients}
         seen = set()
         for portfolio in portfolios:
@@ -73,6 +94,7 @@ class Broker:
             seen.add(portfolio.get_portfolio_id())
 
         self._clients = clients_by_id
+        self._watchlist = list(watchlist)
         self._master_portfolio.clear()
         for portfolio in portfolios:
             clients_by_id[portfolio.get_client_id()].add_portfolio(portfolio)
@@ -81,6 +103,9 @@ class Broker:
             for ticker in portfolio.get_holdings():
                 if ticker not in self._market.stocks:
                     self._market.add_stock(ticker)
+        for ticker in self._watchlist:
+            if ticker not in self._market.stocks:
+                self._market.add_stock(ticker)
 
     def revalue_portfolios(self):
         values = {}

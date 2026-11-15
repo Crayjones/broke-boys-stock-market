@@ -216,6 +216,24 @@ class BrokerAdapter:
             key=lambda transaction: transaction.timestamp,
         )
 
+    # --- watchlist ----------------------------------------------------------------
+    def get_watchlist(self):
+        """The watched stocks, in the order they were added."""
+        stocks = []
+        for ticker in self._broker.get_watchlist():
+            stock = self.market.get_stock(ticker)
+            if stock is not None:
+                stocks.append(stock)
+        return stocks
+
+    def add_to_watchlist(self, ticker):
+        self._broker.add_to_watchlist(ticker)
+        self.autosave()
+
+    def remove_from_watchlist(self, ticker):
+        self._broker.remove_from_watchlist(ticker)
+        self.autosave()
+
     # --- saved games ------------------------------------------------------------
     def autosave(self):
         """Save to the AUTOSAVE slot. A failure never interrupts play; it is

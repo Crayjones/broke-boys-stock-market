@@ -8,6 +8,7 @@ from frontend.base import IBMScreen
 from frontend.commands import CommandProcessor
 from frontend.screens.main_menu import MainMenu
 from frontend.screens.saves import RevaluationScreen
+from frontend.screens.watchlist import WatchlistScreen
 from frontend.screens.stocks import StockChartScreen, StockDetailsScreen, StockMenu
 from frontend.screens.trading import TradingScreen
 
@@ -64,7 +65,8 @@ class StockApp(App):
         self._quote_signature = None
         for screen in self.screen_stack:
             # The worker belongs to the app, so F12 can close a requesting screen.
-            if screen.is_mounted and isinstance(screen, (StockMenu, StockDetailsScreen, StockChartScreen)):
+            if screen.is_mounted and isinstance(screen, (StockMenu, StockDetailsScreen, StockChartScreen,
+                                                         WatchlistScreen)):
                 if problem is not None:
                     if screen in targets:
                         screen.error("Unable to refresh prices: {}".format(problem))
@@ -96,7 +98,7 @@ class StockApp(App):
         self.set_interval(QUOTE_CHECK_SECONDS, self.redraw_changed_quotes)
         self.auto_load(menu)
 
-    # --- saved games ----------------------------------------------------------
+    # saved games
     def auto_load(self, menu) -> None:
         """User story 16: continue the most recent saved game at startup."""
         try:
@@ -143,7 +145,7 @@ class StockApp(App):
             problem = str(exc) or type(exc).__name__
         self.prices_as_of = datetime.now() if problem is None else None
         self.broker.revalue_portfolios()
-        self.broker.autosave()  # auto-save now follows the loaded game
+        self.broker.autosave()
         self._quote_signature = None
         for screen in self.screen_stack:
             if isinstance(screen, MainMenu) and screen.is_mounted:
@@ -171,7 +173,7 @@ class StockApp(App):
         for screen in self.screen_stack:
             if screen.is_mounted and isinstance(
                     screen, (StockMenu, StockDetailsScreen, StockChartScreen, TradingScreen,
-                             RevaluationScreen)):
+                             RevaluationScreen, WatchlistScreen)):
                 screen.refresh_quotes()
 
     def go_main(self) -> None:

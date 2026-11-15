@@ -42,7 +42,7 @@ class Stock_Market():
             time.sleep(5)
 
     def get_stock(self, ticker):
-        return self.stocks[ticker]
+        return self.stocks.get(ticker, None)
 
     def add_stock(self, ticker):
         if ticker in self.stocks:

@@ -164,6 +164,7 @@ class DataManager:
             "clients": clients,
             "portfolios": portfolios,
             "transactions": transactions,
+            "watchlist": broker.get_watchlist(),
         }
         self._write(self._path(name), data)
         return self._summarize(name, data)
@@ -188,7 +189,9 @@ class DataManager:
                 saved_values[portfolio_id] = portfolio_data["NetBalance"]
 
             report = LoadReport(name, datetime.fromisoformat(data["SavedAt"]), saved_values)
-            broker.load_state(clients, portfolios)
+            # Saves made before the watchlist existed load with an empty one.
+            watchlist = data.get("watchlist", [])
+            broker.load_state(clients, portfolios, watchlist)
         except Exception as error:
             raise ValueError(f"Save {name} can't be loaded: {error}")
         return report

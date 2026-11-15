@@ -13,6 +13,7 @@ MENU = [
     ("5", "Master portfolio overview", "WRKMST"),
     ("6", "Manage saved games", "WRKSAV"),
     ("7", "Save current game", "SAVGAM"),
+    ("8", "Work with watchlist", "WRKWCH"),
 ]
 
 
@@ -39,8 +40,7 @@ class MainMenu(IBMScreen):
         invested = sum(values) if all(value is not None for value in values) else None
         self.query_one("#summary", Static).update(
             " Brokerage summary\n"
-            "   Clients . . . . . . . :  {}\n"
-            "   Portfolios  . . . . . :  {}\n"
+            "   Clients / portfolios  :  {} / {}\n"
             "   Cash on hand  . . . . :  {}\n"
             "   Managed value . . . . :  {}\n"
             "   Last auto-save  . . . :  {}".format(
