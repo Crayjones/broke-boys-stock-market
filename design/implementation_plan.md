@@ -44,58 +44,57 @@ List each of the functions that will need to be developed to complete the Must H
 
 ## Revisions
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Implemented DataManager in this iteration for auto-save and auto-load. It saves and loads the game as JSON files in data/saves/. DataManager uses the Broker instead of being a Broker attribute, so data_manager stays removed from Broker.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Added the SaveInfo and LoadReport classes to DataManager. SaveInfo summarizes a save for the save list, and LoadReport keeps each portfolio's value from when it was saved so it can be compared with today's prices.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Added to_dict() to Client, Portfolio, and Transaction for saving. Client and Transaction can now take a saved account_created, transaction_id, and timestamp, and Portfolio.restore() puts back saved data without recording new transactions.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Added load_state() and revalue_portfolios() to Broker, can_value() to Portfolio, clear() to MasterPortfolio, and add_stock() to Stock_Market so a loaded game is updated to the current market prices.
 
 
-Team member: Kade DeBord
+Team member: Kade DeBord<br>
 Revision: Changed get_stock() in Stock_Market to return None for an unknown ticker instead of raising an error.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Moved the watchlist functions into the Broker class as add_to_watchlist(), remove_from_watchlist(), and get_watchlist(), with a watchlist attribute. They were outside the class and used input() and print(), which do not work with the frontend screens. The watchlist is also saved with the game.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Split get_health_status() out of get_health_summary() in Portfolio and added get_health(), which returns the numbers for the Portfolio Health screen. Added get_portfolio_health() to Broker.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Added the DIVIDEND transaction type, pay_dividend() to Portfolio and Broker, and _get_dividends() to Portfolio. Each payout is the dividend per share times the shares owned, added to the portfolio's cash.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Added get_price_history(ticker, days) to Stock_Market for price timeframes instead of the planned load_history() and get_history(days). It gets the daily closes for 1 week, 1 month, 3 months, or 1 year when the player picks one.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Added remove_note() to Portfolio and add_note() and remove_note() to Broker. The frontend adds the date and time to each note.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Added delete_client() and delete_portfolio() to Broker, remove_portfolio() to Client and MasterPortfolio. Deleting a client also deletes their portfolios.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Fixed the Display Stock screen showing a stock's change and chart price in green when the stock was down for the day.
 
 
-Team member: Kedrick Gilliam
+Team member: Kedrick Gilliam<br>
 Revision: Fixed transaction.py, which had been pasted into itself twice during a merge and stopped the program from starting.
 
 
-Team member: Kedrick Gilliam
-Revision: Updated the class diagram to match the code. Removed sector, search(), get_price(), update_quote(), set_history(), matches(), and get_all_transactions(), which were not implemented, and changed Client to Portfolio to 0..* because a client can have no portfolios.
-
+Team member: Kedrick Gilliam<br>
+Revision: Updated the class diagram to match the code. Removed sector, search(), 
