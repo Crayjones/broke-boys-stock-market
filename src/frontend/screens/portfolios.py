@@ -1,0 +1,167 @@
+from math import isfinite
+
+from textual.app import ComposeResult
+from textual.binding import Binding
+from textual.widgets import Static
+
+from frontend.base import EntryScreen, Field, WorkWithScreen
+from frontend.queries import (client_name, holdings_value, leader, money, price_of,
+                              right, total_value)
+
+
+class PortfolioMenu(WorkWithScreen):
+    """WRKPF - every portfolio in the brokerage (optionally one client's)."""
+
+    SCREEN_ID = "WRKPF"
+    SCREEN_TITLE = "Work with Portfolios"
+    FKEYS = "F3=Main menu   F5=Refresh   F6=Create portfolio   F12=Cancel"
+    OPTIONS = {"5": "Work with", "6": "Buy", "8": "Transactions"}
+    COLUMNS = [("id", "Portfolio"), ("client", "Client"), ("owner", "Owner"),
+               ("cash", "Cash"), ("invested", "Invested"), ("total", "Total value")]
+
+    def __init__(self, client_id: str = ""):
+        super().__init__()
+        self.client_id = client_id
+
+    def compose_top(self) -> ComposeResult:
+        if self.client_id:
+            yield Static(leader("Client") + "  {} {}".format(
+                self.client_id, client_name(self.app.broker, self.client_id)), classes="details")
+
+    def load_rows(self):
+        for p in self.broker.master_portfolio.get_portfolios():
+            if self.client_id and p.client_id != self.client_id:
+                continue
+            invested = holdings_value(self.broker, p)
+            yield p.portfolio_id, (
+                p.portfolio_id, p.client_id, client_name(self.broker, p.client_id),
+                right(money(p.cash)), right(money(invested)), right(money(total_value(self.broker, p))))
+
+    def run_option(self, option, key):
+        command = {"5": "DSPPF PFL({})", "6": "BUY PFL({})", "8": "WRKTRN PFL({})"}[option]
+        self.run_command(command.format(key))
+
+    def action_create(self):
+        self.run_command("CRTPF CLI({})".format(self.client_id) if self.client_id else "CRTPF")
+
+
+class PortfolioScreen(WorkWithScreen):
+    """DSPPF - one portfolio: cash, holdings and the actions you can take."""
+
+    SCREEN_ID = "DSPPF"
+    SCREEN_TITLE = "Work with Portfolio"
+    FKEYS = ("F3=Main menu  F5=Refresh  F6=Buy  F7=Sell  F8=Deposit  F9=Withdraw  "
+             "F10=Transactions  F12=Cancel")
+    OPTIONS = {"2": "Stock details", "6": "Buy more", "7": "Sell"}
+    COLUMNS = [("ticker", "Ticker"), ("name", "Company"), ("shares", "Shares"),
+               ("price", "Price"), ("value", "Market value"), ("pct", "% of total")]
+    EMPTY_TEXT = "(No holdings. Press F6 to buy.)"
+
+    BINDINGS = [
+        Binding("f6", "trade('BUY')", show=False, priority=True),
+        Binding("f7", "trade('SELL')", show=False, priority=True),
+        Binding("f8", "cash('DEPOSIT')", show=False, priority=True),
+        Binding("f9", "cash('WITHDRAW')", show=False, priority=True),
+        Binding("f10", "transactions", show=False, priority=True),
+    ]
+
+    def __init__(self, portfolio_id: str):
+        super().__init__()
+        self.portfolio_id = portfolio_id
+
+    @property
+    def portfolio(self):
+        return self.broker.master_portfolio.find_portfolio(self.portfolio_id)
+
+    def compose_top(self) -> ComposeResult:
+        yield Static("", id="details", classes="details")
+
+    def refresh_data(self):
+        p = self.portfolio
+        invested = holdings_value(self.broker, p)
+        self.query_one("#details", Static).update("\n".join([
+            leader("Portfolio") + "  " + p.portfolio_id,
+            leader("Owner") + "  {} {}".format(p.client_id, client_name(self.broker, p.client_id)),
+            leader("Available cash") + "  " + money(p.cash),
+            leader("Holdings value") + "  " + money(invested),
+            leader("Total value") + "  " + money(total_value(self.broker, p)),
+        ]))
+        super().refresh_data()
+
+    def load_rows(self):
+        p = self.portfolio
+        total = total_value(self.broker, p)
+        if total == 0:
+            total = 1
+        for ticker, shares in sorted(p.holdings.items()):
+            stock = self.broker.market.get_stock(ticker)
+            price = price_of(self.broker, ticker)
+            value = shares * price if price is not None else None
+            yield ticker, (ticker, stock.name if stock else "?", right(shares),
+                           right(money(price)), right(money(value)),
+                           right("{:.1f}%".format(value / total * 100)
+                                 if value is not None and total is not None else "N/A"))
+
+    def run_option(self, option, key):
+        command = {
+            "2": "DSPSTK STK({ticker})",
+            "6": "BUY PFL({pid}) STK({ticker})",
+            "7": "SELL PFL({pid}) STK({ticker})",
+        }[option]
+        self.run_command(command.format(pid=self.portfolio_id, ticker=key))
+
+    def action_trade(self, action):
+        ticker = self.current_key() if action == "SELL" else None
+        command = "{} PFL({})".format(action, self.portfolio_id)
+        self.run_command(command + (" STK({})".format(ticker) if ticker else ""))
+
+    def action_cash(self, kind):
+        self.run_command("{} PFL({})".format(kind, self.portfolio_id))
+
+    def action_transactions(self):
+        self.run_command("WRKTRN PFL({})".format(self.portfolio_id))
+
+
+def create_portfolio_form(broker, client_id: str = "") -> EntryScreen:
+    def submit(values):
+        amount = parse_amount(values["deposit"], allow_zero=True)
+        portfolio = broker.create_portfolio(values["client"].upper())
+        if amount:
+            broker.deposit(portfolio.portfolio_id, amount)
+        return "Portfolio {} created for {}.".format(portfolio.portfolio_id, portfolio.client_id)
+
+    return EntryScreen("CRTPF", "Create Portfolio", [
+        Field("client", "Client ID", client_id, "e.g. C001"),
+        Field("deposit", "Opening deposit", "0.00", "optional"),
+    ], submit)
+
+
+def cash_form(broker, portfolio_id: str, kind: str, amount: str = "") -> EntryScreen:
+    portfolio = broker.master_portfolio.find_portfolio(portfolio_id)
+
+    def submit(values):
+        value = parse_amount(values["amount"])
+        if kind == "DEPOSIT":
+            broker.deposit(portfolio_id, value)
+            return "Deposited {} to {}.".format(money(value), portfolio_id)
+        broker.withdraw(portfolio_id, value)
+        return "Withdrew {} from {}.".format(money(value), portfolio_id)
+
+    title = "Deposit Cash" if kind == "DEPOSIT" else "Withdraw Cash"
+    return EntryScreen(kind, title, [
+        Field("portfolio", "Portfolio", portfolio_id, readonly=True),
+        Field("cash", "Available cash", money(portfolio.cash), readonly=True),
+        Field("amount", "Amount", amount, "dollars, e.g. 500.00"),
+    ], submit)
+
+
+def parse_amount(text: str, allow_zero: bool = False) -> float:
+    try:
+        value = round(float(text.replace(",", "").replace("$", "") or "0"), 2)
+    except ValueError:
+        raise ValueError("Amount '{}' is not a number.".format(text))
+    if not isfinite(value):
+        raise ValueError("Amount must be a finite number.")
+    if value < 0 or (value == 0 and not allow_zero):
+        raise ValueError("Amount must be greater than zero.")
+    return value
