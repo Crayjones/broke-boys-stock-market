@@ -9,11 +9,64 @@
 - Portfolio Tracking: Tracks each client’s available cash, stock holdings, average purchase prices, and total portfolio value.
 - Stock Market Data: Retrieves current stock prices, company information, bid and ask prices, latest trade information, and historical daily prices from the Alpaca Stocks API.
 - Simulated Trading: Allows the player to purchase and sell stocks using each client’s simulated cash balance.
-- Transaction History: Records stock purchases, stock sales, deposits, and withdrawals for each client portfolio.
+- Transaction History: Records stock purchases, stock sales, deposits, withdrawals, and dividend payouts for each client portfolio.
 - Portfolio Calculations: Calculates the current value, profit or loss, and percentage return of each client’s portfolio.
 - Data Storage: Stores client, portfolio, stock, and transaction information in JSON files.
+- Saving and Loading: Automatically saves the game after every change and when the player signs off, and automatically loads the most recent save at startup. Loaded portfolios are updated to the current market prices, and the player can manage saves or save the current game from the main menu.
+- Watchlist: Lets the player keep a list of stocks they are interested in, with live prices and the day's change, to decide whether a stock is worth investing in.
+- Portfolio Health: Shows a health summary for each portfolio (Strong, Stable, Weak, or Critical) based on its return, along with its value, cash, profit or loss, dividends received, and largest holding.
+- Price Timeframes: Lets the player switch a stock's price chart between 1 week, 1 month, 3 months, and 1 year to compare short-term and long-term trends.
+- Dividends: Pays a dividend to every portfolio that owns a stock. Each payout is the dividend per share multiplied by the number of shares owned, and it is added to that portfolio's available cash.
+- Portfolio Notes: Lets the player add dated notes to each portfolio to keep track of strategies or deadlines.
+- Client and Portfolio Removal: Lets the player delete a client or a portfolio after confirming. Deleting a client also deletes their portfolios.
 
 > A complete list of planned features is outlined in user_stories.md.
+
+---
+
+## Running the Program
+
+1. Install the requirements: `pip install -r requirements.txt`
+2. Create a file named `.env` in `src/backend/`
+3. Ask creators for keys to run Alpaca Stocks API for Live-Time Stocks
+4. From the `src` folder, run `python main.py`.
+
+---
+
+## Main Menu
+
+| Option | Screen | Command |
+|---|---|---|
+| 1 | Work with clients | `WRKCLI` |
+| 2 | Work with portfolios | `WRKPF` |
+| 3 | Work with stocks | `WRKSTK` |
+| 4 | Work with transactions | `WRKTRN` |
+| 5 | Master portfolio overview | `WRKMST` |
+| 6 | Manage saved games | `WRKSAV` |
+| 7 | Save current game | `SAVGAM` |
+| 8 | Work with watchlist | `WRKWCH` |
+| 90 | Sign off | `SIGNOFF` |
+
+Other screens are opened with options on a list:
+* **Work with Clients:** `2`=Display, `4`=Delete, `5`=Portfolios, `8`=Transactions
+* **Work with Portfolios:** `4`=Delete, `5`=Work with, `6`=Buy, `7`=Notes (`WRKNOTE`), `8`=Transactions, `9`=Health (`DSPHLT`)
+* **Work with Stocks:** `2`=Display, `6`=Buy, `7`=Pay dividend (`PAYDIV`), `8`=Add to watchlist
+* **Display Stock:** `F8` changes the chart's timeframe (1W, 1M, 3M, 1Y), and `F10` shows the full-screen chart.
+
+---
+
+## Saved Games (`data/saves/`)
+
+* **What it is:** One JSON file per saved game, named after the save (e.g., `AUTOSAVE.json` or `BEFORE-BOWLING.json`).
+* **Why we need it:** Saving lets the player close the program and continue their last game later. The `AUTOSAVE` file is written after every change and at sign off, and manual saves act as checkpoints the player can load at any time.
+* **Details included:**
+* `SaveName`, `AutoSave`, `SavedAt`, `Description`: Information about the save itself.
+* `clients`: Each client's `Name`, `Email`, and `AccountCreated`.
+* `portfolios`: Each portfolio's `ClientID`, `CashBalance`, `NetBalance`, `Holdings`, `AveragePrices`, and `Notes`.
+* `transactions`: Every transaction (`DEPOSIT`, `WITHDRAW`, `BUY`, `SELL`, or `DIVIDEND`) with its `TransactionID`, `PortfolioID`, `Ticker`, `Shares`, `Price`, `TotalAmount`, and `Timestamp`.
+* `watchlist`: The tickers on the player's watchlist.
+
+> Saved games are personal to each player, so `data/saves/` is listed in `.gitignore`.
 
 ---
 
