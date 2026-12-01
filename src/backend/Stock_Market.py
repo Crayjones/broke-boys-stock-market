@@ -9,9 +9,23 @@ from zoneinfo import ZoneInfo
 
 from alpaca.trading.client import TradingClient
 from alpaca.data.historical import StockHistoricalDataClient
-from alpaca.data.requests import  StockBarsRequest, StockSnapshotRequest
+from alpaca.data.requests import StockBarsRequest, StockSnapshotRequest
 from alpaca.data import TimeFrame, DataFeed
 from .Stock import Stock
+
+# The stocks the market tracks from the start (a loaded save can add more).
+TRACKED_TICKERS = [
+    "AMZN", "WMT", "UNH", "AAPL", "GOOGL", "CVS", "BRK.B", "MCK", "XOM", "COR",
+    "CVX", "COST", "MSFT", "CAH", "CI", "TGT", "HD", "F", "GM", "ELV",
+    "KR", "META", "VZ", "CNC", "T", "MARA", "JPM", "VLO", "PRU", "WBA",
+    "PSX", "GS", "MS", "MET", "CMCSA", "PFE", "DIS", "BA", "BAC", "KO",
+    "PEP", "NKE", "INTC", "CSCO", "MCD", "ORCL", "DELL", "LOW", "PG",
+]
+
+MARKET_TIMEZONE = ZoneInfo("America/Chicago")
+UPDATE_SECONDS = 5        # how often the background thread refreshes prices
+RECENT_HISTORY_DAYS = 30  # daily closes kept on each Stock (the 1W and 1M charts)
+
 
 class Stock_Market():
     def __init__(self):
@@ -25,7 +39,7 @@ class Stock_Market():
         self.trading_Client = TradingClient(self.api_key, self.secret_key, paper = True)
         self.client = StockHistoricalDataClient(self.api_key, self.secret_key)
 
-        self.stocks = {ticker: Stock(ticker = ticker) for ticker in ["AMZN", "WMT", "UNH", "AAPL", "GOOGL", "CVS", "BRK.B", "MCK", "XOM", "COR", "CVX", "COST", "MSFT", "CAH", "CI", "TGT", "HD", "F", "GM", "ELV", "KR", "META", "VZ", "CNC", "T", "MARA", "JPM", "VLO", "PRU", "WBA", "PSX", "GS", "MS", "MET", "CMCSA", "PFE", "DIS", "BA", "BAC", "KO", "PEP", "NKE", "INTC", "CSCO", "MCD", "ORCL", "DELL", "LOW", "PG"]}
+        self.stocks = {ticker: Stock(ticker=ticker) for ticker in TRACKED_TICKERS}
 
         for ticker in self.stocks:
             asset = self.trading_Client.get_asset(ticker)
@@ -39,7 +53,7 @@ class Stock_Market():
                 self.update_all_stocks()
             except Exception:
                 pass
-            time.sleep(5)
+            time.sleep(UPDATE_SECONDS)
 
     def get_stock(self, ticker):
         return self.stocks.get(ticker, None)
@@ -61,9 +75,6 @@ class Stock_Market():
         if not tickers:
             return []
 
-        end_date = datetime.now(ZoneInfo("America/Chicago"))
-        start_date = end_date - timedelta(days=30)
-
         ### Get the latest market data for all stocks in one request
         snapshots = self.client.get_stock_snapshot(
             StockSnapshotRequest(
@@ -73,17 +84,7 @@ class Stock_Market():
         )
 
         ### Get historical daily bars for price history
-        bars = self.client.get_stock_bars(
-            StockBarsRequest(
-                symbol_or_symbols=tickers,
-                timeframe=TimeFrame.Day,
-                start=start_date,
-                end=end_date,
-                feed=DataFeed.IEX
-            )
-        )
-
-        df_all = bars.df
+        df_all = self._daily_bars(tickers, RECENT_HISTORY_DAYS)
 
         history_symbols = (
             set(df_all.index.get_level_values("symbol"))
@@ -144,21 +145,21 @@ class Stock_Market():
     def get_all_stocks(self):
         return list(self.stocks.values())
 
-    def get_price_history(self, ticker, days):
-        end_date = datetime.now(ZoneInfo("America/Chicago"))
-        start_date = end_date - timedelta(days=days)
-
+    def _daily_bars(self, symbols, days):
+        end_date = datetime.now(MARKET_TIMEZONE)
         bars = self.client.get_stock_bars(
             StockBarsRequest(
-                symbol_or_symbols=ticker,
+                symbol_or_symbols=symbols,
                 timeframe=TimeFrame.Day,
-                start=start_date,
+                start=end_date - timedelta(days=days),
                 end=end_date,
                 feed=DataFeed.IEX
             )
         )
+        return bars.df
 
-        df = bars.df
+    def get_price_history(self, ticker, days):
+        df = self._daily_bars(ticker, days)
         if df.empty:
             return [], []
 

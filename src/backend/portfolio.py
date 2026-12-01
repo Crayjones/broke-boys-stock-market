@@ -47,12 +47,6 @@ class Portfolio:
         if not isinstance(shares, int) or shares <= 0:
             raise ValueError("Shares must be a positive whole number.")
 
-    def _get_dividends(self):
-        total = 0.0
-        for transaction in self._log.get_transactions_by_type(Transaction.DIVIDEND):
-            total += transaction.get_total_amount()
-        return total
-
     def _get_net_contributions(self):
         deposits = sum(t.get_total_amount() for t in self._log.get_transactions_by_type(Transaction.DEPOSIT))
         withdrawals = sum(t.get_total_amount() for t in self._log.get_transactions_by_type(Transaction.WITHDRAW))
@@ -112,18 +106,6 @@ class Portfolio:
 
         self._cash_balance += proceeds
         return self._record(Transaction.SELL, proceeds, ticker, shares, price)
-
-    # dividends
-    def pay_dividend(self, ticker, amount_per_share):
-        """Add (dividend per share x shares owned) to cash."""
-        shares = self._holdings.get(ticker, 0)
-        if shares == 0:
-            raise ValueError(f"Portfolio {self._portfolio_id} doesn't own any {ticker}.")
-        if amount_per_share <= 0:
-            raise ValueError("Dividend per share must be positive.")
-        total = round(shares * amount_per_share, 2)
-        self._cash_balance += total
-        return self._record(Transaction.DIVIDEND, total, ticker, shares, amount_per_share)
 
     def can_afford(self, price, shares):
         return price * shares <= self._cash_balance
@@ -196,7 +178,6 @@ class Portfolio:
             "contributed": round(self._get_net_contributions(), 2),
             "profit_loss": self.get_profit_loss(market),
             "percent": percent,
-            "dividends": round(self._get_dividends(), 2),
             "holdings": len(self._holdings),
             "largest_ticker": largest_ticker,
             "largest_value": round(largest_value, 2),

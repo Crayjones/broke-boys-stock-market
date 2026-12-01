@@ -242,23 +242,6 @@ class BrokerAdapter:
     def get_portfolio_health(self, portfolio_id):
         return self._broker.get_portfolio_health(portfolio_id)
 
-    # --- dividends (user story 18) ------------------------------------------------
-    def pay_dividend(self, ticker, amount_per_share):
-        transactions = self._broker.pay_dividend(ticker, amount_per_share)
-        self.autosave()
-        return transactions
-
-    def holders_of(self, ticker):
-        """(number of portfolios, total shares) that own a stock."""
-        portfolios = 0
-        shares = 0
-        for portfolio in self.master_portfolio.get_portfolios():
-            owned = portfolio.holdings.get(ticker, 0)
-            if owned > 0:
-                portfolios += 1
-                shares += owned
-        return portfolios, shares
-
     # --- notes (user story 22) ----------------------------------------------------
     def add_note(self, portfolio_id, text):
         """Notes get the date and time so deadlines and strategies are easy to follow."""

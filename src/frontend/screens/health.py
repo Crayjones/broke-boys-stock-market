@@ -71,7 +71,6 @@ class HealthScreen(IBMScreen):
                  + "  (deposits minus withdrawals)"),
             Text.assemble(leader("Profit / loss") + "  ",
                           signed(health["profit_loss"], health["percent"])),
-            Text(leader("Dividends received") + "  " + money(health["dividends"])),
             Text.assemble(leader("Change today") + "  ", signed(health["days_change"])),
             Text(""),
             Text(leader("Stocks held") + "  {}".format(health["holdings"])),

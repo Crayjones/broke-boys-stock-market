@@ -106,21 +106,6 @@ class Broker:
     def get_watchlist(self):
         return list(self._watchlist)
 
-# Dividend logic
-    def pay_dividend(self, ticker, amount_per_share):
-        ticker = ticker.strip().upper()
-        if amount_per_share <= 0:
-            raise ValueError("Dividend per share must be positive.")
-
-        transactions = []
-        for portfolio in self.get_portfolios():
-            if portfolio.get_holdings().get(ticker, 0) > 0:
-                transactions.append(portfolio.pay_dividend(ticker, amount_per_share))
-
-        if not transactions:
-            raise ValueError(f"No portfolio owns {ticker}, so there is no one to pay.")
-        return transactions
-
 # Health logic
     def get_portfolio_health(self, portfolio_id):
         portfolio = self.find_portfolio(portfolio_id)

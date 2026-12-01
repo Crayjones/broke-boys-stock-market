@@ -7,8 +7,7 @@ class Transaction:
     WITHDRAW = "WITHDRAW"
     BUY = "BUY"
     SELL = "SELL"
-    DIVIDEND = "DIVIDEND"
-    VALID_TYPES = (DEPOSIT, WITHDRAW, BUY, SELL, DIVIDEND)
+    VALID_TYPES = (DEPOSIT, WITHDRAW, BUY, SELL)
 
     def __init__(self, portfolio_id, transaction_type, total_amount,
                  ticker=None, shares=0, price=0.0, transaction_id=None, timestamp=None):

@@ -18,7 +18,7 @@ class StockMenu(WorkWithScreen):
     SCREEN_ID = "WRKSTK"
     SCREEN_TITLE = "Work with Stocks"
     FKEYS = "F3=Main menu   F5=Refresh prices   F12=Cancel   PgUp/PgDn=Page"
-    OPTIONS = {"2": "Display", "6": "Buy", "7": "Pay dividend", "8": "Add to watchlist"}
+    OPTIONS = {"2": "Display", "6": "Buy", "8": "Add to watchlist"}
     REFRESH_SUCCESS = "Prices refreshed."
     COLUMNS = [("ticker", "Ticker"), ("name", "Company"),
                ("price", "Price"), ("change", "Change")]
@@ -70,11 +70,10 @@ class StockMenu(WorkWithScreen):
                 self.error(str(exc))
                 return
             self.message("{} added to the watchlist.".format(key))
-            return
-        if option == "7":
-            self.run_command("PAYDIV STK({})".format(key))
-            return
-        self.run_command(("DSPSTK STK({})" if option == "2" else "BUY STK({})").format(key))
+        elif option == "2":
+            self.run_command("DSPSTK STK({})".format(key))
+        else:
+            self.run_command("BUY STK({})".format(key))
 
 
 def session_labels(count: int):
@@ -82,38 +81,29 @@ def session_labels(count: int):
     return ["T-{}".format(count - 1 - i) if i < count - 1 else "Latest" for i in range(count)]
 
 
-# Price timeframes (user story 17): code, name, calendar days to fetch.
+# Price timeframes (user story 17): code -> (name, calendar days to fetch), in F8 order.
 # 1W and 1M use the closes the market already loads; 3M and 1Y are fetched.
-TIMEFRAMES = [("1W", "1 week", 7), ("1M", "1 month", 31),
-              ("3M", "3 months", 92), ("1Y", "1 year", 366)]
+TIMEFRAMES = {"1W": ("1 week", 7), "1M": ("1 month", 31),
+              "3M": ("3 months", 92), "1Y": ("1 year", 366)}
 LOADED_TIMEFRAMES = ("1W", "1M")
 
 
 def timeframe_name(code):
-    for timeframe_code, name, days in TIMEFRAMES:
-        if timeframe_code == code:
-            return name
-    return code
+    return TIMEFRAMES[code][0] if code in TIMEFRAMES else code
 
 
 def timeframe_days(code):
-    for timeframe_code, name, days in TIMEFRAMES:
-        if timeframe_code == code:
-            return days
-    return 31
+    return TIMEFRAMES[code][1] if code in TIMEFRAMES else 31
 
 
 def next_timeframe(code):
-    codes = [timeframe_code for timeframe_code, name, days in TIMEFRAMES]
+    codes = list(TIMEFRAMES)
     return codes[(codes.index(code) + 1) % len(codes)]
 
 
 def timeframe_picker(code) -> str:
     """'1W [1M] 3M 1Y' with the chosen one in brackets."""
-    parts = []
-    for timeframe_code, name, days in TIMEFRAMES:
-        parts.append("[" + timeframe_code + "]" if timeframe_code == code else timeframe_code)
-    return " ".join(parts)
+    return " ".join("[" + c + "]" if c == code else c for c in TIMEFRAMES)
 
 
 def date_labels(dates):
