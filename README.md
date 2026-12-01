@@ -80,7 +80,7 @@ Broke Boys Stock Market lets the player act as a broker who manages fictional cl
 | User Stories (MoSCoW) | [`design/user_stories.md`](design/user_stories.md) |
 | Class Diagram | [`design/class_diagram.drawio`](design/class_diagram.drawio) and [`design/class_diagram.png`](design/class_diagram.png) |
 | Iteration Reports (Iterations 3, 4, and 5) | [`design/implementation_plan.md`](design/implementation_plan.md) |
-| Presentation Slides | [`presentation/OOP_Presentation.pptx`](presentation/OOP_Presentation.pptx) |
+| Presentation Slides | [`design/OOP_Presentation.pptx`](design/OOP_Presentation.pptx) |
 
 ---
 
@@ -194,7 +194,7 @@ These are the most significant changes from our original design. Every change is
 │   ├── class_diagram.png
 │   ├── implementation_plan.md   Iteration reports
 │   └── user_stories.md
-├── presentation/           Final presentation slides
+|   └── OOP_Presentation.pptx
 ├── main.py                 Entry point
 ├── requirements.txt        Libraries to install
 ├── .env.example            Template for .env (Alpaca keys and the tracked tickers)
@@ -283,5 +283,3 @@ stock_data.json
 * **Details included:** For each ticker under `trades`: `TradeID`, `TradePrice`, `TradeSize`, `TradeTime`, `ExchangeCode`, `TradeConditionCodes`, and `MarketTapeDesignation`.
 
 ---
-
-<p align="center"><sub>Real prices. Fake money. No real stocks are bought or sold.</sub></p>
