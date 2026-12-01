@@ -13,14 +13,24 @@ from alpaca.data.requests import StockBarsRequest, StockSnapshotRequest
 from alpaca.data import TimeFrame, DataFeed
 from .Stock import Stock
 
-# The stocks the market tracks from the start (a loaded save can add more).
-TRACKED_TICKERS = [
-    "AMZN", "WMT", "UNH", "AAPL", "GOOGL", "CVS", "BRK.B", "MCK", "XOM", "COR",
-    "CVX", "COST", "MSFT", "CAH", "CI", "TGT", "HD", "F", "GM", "ELV",
-    "KR", "META", "VZ", "CNC", "T", "MARA", "JPM", "VLO", "PRU", "WBA",
-    "PSX", "GS", "MS", "MET", "CMCSA", "PFE", "DIS", "BA", "BAC", "KO",
-    "PEP", "NKE", "INTC", "CSCO", "MCD", "ORCL", "DELL", "LOW", "PG",
-]
+# .env lives in the project root, two folders up from src/backend/.
+ENV_FILE = os.path.join(os.path.dirname(__file__), "..", "..", ".env")
+
+
+def tickers_from_env():
+    """
+    The stocks the market tracks from the start, from TICKERS in .env (a loaded save can add more).
+
+    TICKERS is a comma-separated list, e.g. TICKERS=AAPL,MSFT,KO
+    """
+    tickers = []
+    for ticker in os.getenv("TICKERS", "").split(","):
+        ticker = ticker.strip().upper()
+        if ticker and ticker not in tickers:
+            tickers.append(ticker)
+    if not tickers:
+        raise ValueError("No stocks to track. Add a TICKERS line to .env, e.g. TICKERS=AAPL,MSFT,KO")
+    return tickers
 
 MARKET_TIMEZONE = ZoneInfo("America/Chicago")
 UPDATE_SECONDS = 5        # how often the background thread refreshes prices
@@ -30,7 +40,7 @@ RECENT_HISTORY_DAYS = 30  # daily closes kept on each Stock (the 1W and 1M chart
 class Stock_Market():
     def __init__(self):
         ### Load environment vars
-        load_dotenv()
+        load_dotenv(ENV_FILE)
 
         ### Get vars
         self.api_key = os.getenv("API_KEY")
@@ -39,10 +49,13 @@ class Stock_Market():
         self.trading_Client = TradingClient(self.api_key, self.secret_key, paper = True)
         self.client = StockHistoricalDataClient(self.api_key, self.secret_key)
 
-        self.stocks = {ticker: Stock(ticker=ticker) for ticker in TRACKED_TICKERS}
+        self.stocks = {ticker: Stock(ticker=ticker) for ticker in tickers_from_env()}
 
         for ticker in self.stocks:
-            asset = self.trading_Client.get_asset(ticker)
+            try:
+                asset = self.trading_Client.get_asset(ticker)
+            except Exception as error:
+                raise ValueError(f"Alpaca doesn't recognize {ticker} from TICKERS in .env ({error})")
             self.stocks[ticker].company_Name = asset.name
 
         threading.Thread(target=self.start_updates, daemon=True).start()

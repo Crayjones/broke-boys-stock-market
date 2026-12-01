@@ -55,13 +55,15 @@ You'll need Python 3.9 or newer and a free [Alpaca](https://alpaca.markets/) acc
    ```bash
    pip install -r requirements.txt
    ```
-2. Create a file named `.env` in `src/backend/` with your Alpaca keys (ask the creators for keys, or use your own paper-trading keys):
+2. In the project root, copy `.env.example` to `.env` and fill in your Alpaca keys (ask the creators for keys, or use your own paper-trading keys):
    ```ini
    API_KEY=your-alpaca-api-key
    SECRET_KEY=your-alpaca-secret-key
+   TICKERS=AAPL,MSFT,KO,...
    ```
+   `TICKERS` is the comma-separated list of stocks the market tracks. `.env.example` already lists the default 49.
    `.env` is listed in `.gitignore`. Never commit your keys.
-3. From the `src` folder, run:
+3. From the project root, run:
    ```bash
    python main.py
    ```
@@ -123,8 +125,9 @@ On **Display Stock**, `F6` buys, `F7` sells, `F8` changes the chart's timeframe 
 │   ├── stock_data.json     Sample data showing the data model
 │   └── data.json           Sample exchange trade data
 ├── design/                 Class diagram, user stories, and implementation plan
+├── main.py                 Entry point
+├── .env.example            Template for .env (Alpaca keys and the tracked tickers)
 └── src/
-    ├── main.py             Entry point
     ├── backend/            Broker, Client, Portfolio, Transaction, Stock, Stock_Market, DataManager
     └── frontend/           Textual app, command processor, and one module per screen
 ```
