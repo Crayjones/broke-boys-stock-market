@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  A stock brokerage simulator for the terminal, styled after an IBM i green screen.<br>
+  A stock brokerage simulator for the terminal.<br>
   Manage fictional clients and portfolios using live prices from the Alpaca Stocks API.
 </p>
 
