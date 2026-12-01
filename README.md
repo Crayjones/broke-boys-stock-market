@@ -61,8 +61,7 @@ You'll need Python 3.9 or newer and a free [Alpaca](https://alpaca.markets/) acc
    SECRET_KEY=your-alpaca-secret-key
    TICKERS=AAPL,MSFT,KO,...
    ```
-   `TICKERS` is the comma-separated list of stocks the market tracks. `.env.example` already lists the default 49.
-   `.env` is listed in `.gitignore`. Never commit your keys.
+   `TICKERS` is the comma-separated list of stocks the market tracks.
 3. From the project root, run:
    ```bash
    python main.py
