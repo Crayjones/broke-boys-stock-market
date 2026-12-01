@@ -23,6 +23,36 @@
 **Program Name:** Broke Boys Stock Market<br>
 **GitHub Repository:** [Broke Boys Stock Market](https://github.com/tntechcsc/csc-2310-semester-project-semester-project-group-7)
 
+## How to Run
+
+You'll need **Python 3.9 or newer** and a free [Alpaca](https://alpaca.markets/) account for market data.
+
+**Libraries** (all listed in `requirements.txt`):
+
+| Library | Used for |
+|---|---|
+| [`textual`](https://textual.textualize.io/) | The terminal interface |
+| [`alpaca-py`](https://github.com/alpacahq/alpaca-py) | Live and historical stock prices |
+| [`python-dotenv`](https://pypi.org/project/python-dotenv/) | Reading the API keys and tickers from `.env` |
+
+1. Install the libraries:
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. In the project root, copy `.env.example` to `.env` and fill in your Alpaca keys (ask the creators for keys, or use your own paper-trading keys):
+   ```ini
+   API_KEY=your-alpaca-api-key
+   SECRET_KEY=your-alpaca-secret-key
+   TICKERS=AAPL,MSFT,KO,...
+   ```
+   `TICKERS` is the comma-separated list of stocks the market tracks. Never commit your real keys.
+3. From the project root, run:
+   ```bash
+   python main.py
+   ```
+
+---
+
 ## Purpose
 
 Broke Boys Stock Market lets the player act as a broker who manages fictional client portfolios using real stock market data from the Alpaca Stocks API. The program tracks client funds, stock holdings, portfolio values, and simulated brokerage transactions. It never buys real stocks or uses real money.
@@ -43,29 +73,14 @@ Broke Boys Stock Market lets the player act as a broker who manages fictional cl
 - **Client and Portfolio Removal:** Deletes a client or portfolio after confirming. Deleting a client also deletes their portfolios.
 - **Saving and Loading:** Saves automatically after every change and at sign off, and loads the most recent save at startup. Loaded portfolios are updated to current market prices. You can also make named saves and load them from the main menu.
 
-> The full list of planned features is in [`design/user_stories.md`](design/user_stories.md).
+## Project Documents
 
----
-
-## Running the Program
-
-You'll need Python 3.9 or newer and a free [Alpaca](https://alpaca.markets/) account for market data.
-
-1. Install the requirements:
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. In the project root, copy `.env.example` to `.env` and fill in your Alpaca keys (ask the creators for keys, or use your own paper-trading keys):
-   ```ini
-   API_KEY=your-alpaca-api-key
-   SECRET_KEY=your-alpaca-secret-key
-   TICKERS=AAPL,MSFT,KO,...
-   ```
-   `TICKERS` is the comma-separated list of stocks the market tracks.
-3. From the project root, run:
-   ```bash
-   python main.py
-   ```
+| Document | Location |
+|---|---|
+| User Stories (MoSCoW) | [`design/user_stories.md`](design/user_stories.md) |
+| Class Diagram | [`design/class_diagram.drawio`](design/class_diagram.drawio) and [`design/class_diagram.png`](design/class_diagram.png) |
+| Iteration Reports (Iterations 3, 4, and 5) | [`design/implementation_plan.md`](design/implementation_plan.md) |
+| Presentation Slides | [`presentation/OOP_Presentation.pptx`](presentation/OOP_Presentation.pptx) |
 
 ---
 
@@ -114,6 +129,57 @@ On **Display Stock**, `F6` buys, `F7` sells, `F8` changes the chart's timeframe 
 
 ---
 
+## Class Diagram
+
+![Class diagram](design/class_diagram.png)
+
+The editable version is [`design/class_diagram.drawio`](design/class_diagram.drawio).
+
+### Major Classes and Their Relationships
+
+| Class | Responsibility | Relationships |
+|---|---|---|
+| **Broker** | The front door for every action: creating and deleting clients and portfolios, deposits, withdrawals, trades, notes, the watchlist, and portfolio health. | Owns the **MasterPortfolio** (1 to 1) and holds every **Client** (1 to 0..\*) in a dictionary keyed by client ID. Uses **Stock_Market** for prices. |
+| **Client** | Stores a client's ID, name, email, and account creation date. | Owns 0..\* **Portfolios**. A new client starts with none. |
+| **Portfolio** | Tracks cash, holdings, average purchase prices, notes, and value. Does the math for deposits, withdrawals, buys, and sells, and calculates profit or loss and health. | Belongs to one **Client** and appears in the **MasterPortfolio**. Owns one **TransactionLog**. Reads prices from **Stock** objects. |
+| **MasterPortfolio** | Collects every portfolio for combined cash, holdings, and value. | Aggregates 0..\* **Portfolios**. |
+| **TransactionLog** | Keeps a portfolio's transactions and filters them by type or date. | Owns 0..\* **Transactions**. |
+| **Transaction** | One deposit, withdrawal, buy, or sell, with its amount and timestamp. | Refers to a **Stock** by ticker for buys and sells. |
+| **Stock_Market** | Loads quotes for every tracked ticker from Alpaca in one batched request, refreshes them on a background thread every 5 seconds, and fetches price history on request. | Owns one **Stock** per ticker (1 to 0..\*). |
+| **Stock** | One stock's ticker, company name, latest, bid, and ask prices, day range, and daily closes. | Owned by **Stock_Market**. |
+| **DataManager** | Saves and loads games as JSON files in `data/saves/`, with **SaveInfo** (a summary for the save list) and **LoadReport** (each portfolio's value when it was saved). | Uses the **Broker** to read and restore the game, but isn't stored on it. |
+| **StockApp** | The Textual interface. | Talks to the backend only through the **Broker**, so the frontend and backend stay separate. |
+
+**Why it's built this way:** every change goes through the Broker, so a portfolio that sits in both a Client and the MasterPortfolio is always the same object and never falls out of sync. Saving (DataManager) and the interface (StockApp) are kept apart from the trading logic, so either one can change without touching the backend.
+
+---
+
+## Design and Data Changes
+
+These are the most significant changes from our original design. Every change is described in detail in the [iteration reports](design/implementation_plan.md).
+
+**Iteration 3: first build**
+- Moved buy and sell orders from Portfolio into **Broker**, so the matching Portfolio objects in Client and MasterPortfolio stay in sync.
+- Changed Broker's `clients` from a list to a dictionary keyed by client ID, so a client can be found by ID.
+- Replaced `open_portfolio()` with `create_portfolio()` and `find_portfolio()`, because a client can have several portfolios (or none).
+- Renamed `add_client()` to `create_client()` and `refresh_prices()` to `update_all_stocks()`, which loads every stock in one batched request instead of one request per stock.
+- Removed the `Sector` attribute, because the Alpaca API doesn't provide it. Also removed `search()`, `get_price()`, `update_quote()`, `matches()`, and `get_all_transactions()`, which were never needed.
+- Moved DataManager to Iteration 4, because it didn't fit in the time we had.
+
+**Iteration 4: saving, health, and extras**
+- Added **DataManager**, **SaveInfo**, and **LoadReport** for auto-save and auto-load. DataManager uses the Broker instead of being a Broker attribute.
+- Added `to_dict()` to Client, Portfolio, and Transaction, and `Portfolio.restore()`, so games can be saved and loaded without recording new transactions.
+- Moved the watchlist into Broker. It had been outside the class and used `input()` and `print()`, which don't work with the interface.
+- Added portfolio health, notes, deleting clients and portfolios, and `get_price_history()` for the price timeframes.
+- Replaced the command-line prompts with the Textual interface.
+
+**Iteration 5: cleanup**
+- **Removed dividends** (user story 18): the `DIVIDEND` transaction type, `pay_dividend()`, and the dividend line on the health screen. Saves made before this still load; their old dividend records are skipped.
+- Refactored Broker so the "does this client, portfolio, or stock exist?" checks live in one place instead of in every method.
+- Moved `main.py` and `.env` to the project root, and moved the ticker list into `.env` so it's easy to change.
+
+---
+
 ## Project Structure
 
 ```text
@@ -123,19 +189,25 @@ On **Display Stock**, `F6` buys, `F7` sells, `F8` changes the chart's timeframe 
 │   ├── saves/              Saved games (created at runtime, ignored by git)
 │   ├── stock_data.json     Sample data showing the data model
 │   └── data.json           Sample exchange trade data
-├── design/                 Class diagram, user stories, and implementation plan
+├── design/
+│   ├── class_diagram.drawio
+│   ├── class_diagram.png
+│   ├── implementation_plan.md   Iteration reports
+│   └── user_stories.md
+├── presentation/           Final presentation slides
 ├── main.py                 Entry point
+├── requirements.txt        Libraries to install
 ├── .env.example            Template for .env (Alpaca keys and the tracked tickers)
 └── src/
     ├── backend/            Broker, Client, Portfolio, Transaction, Stock, Stock_Market, DataManager
     └── frontend/           Textual app, command processor, and one module per screen
 ```
 
-The **backend** holds the program's logic and talks to the Alpaca API. The **frontend** is a [Textual](https://textual.textualize.io/) app that only reads from the backend through `backend_adapter.py`, and every change goes through the `Broker`.
-
 ---
 
-## Saved Games (`data/saves/`)
+## Data Files
+
+### Saved Games (`data/saves/`)
 
 * **What it is:** One JSON file per saved game, named after the save (for example `AUTOSAVE.json` or `BEFORE-BOWLING.json`).
 * **Why we need it:** Saving lets the player close the program and continue their last game later. `AUTOSAVE` is written after every change and at sign off, and named saves act as checkpoints the player can load at any time.
@@ -146,13 +218,11 @@ The **backend** holds the program's logic and talks to the Alpaca API. The **fro
   * `transactions`: Every transaction (`DEPOSIT`, `WITHDRAW`, `BUY`, or `SELL`) with its `TransactionID`, `PortfolioID`, `Ticker`, `Shares`, `Price`, `TotalAmount`, and `Timestamp`.
   * `watchlist`: The tickers on the player's watchlist.
 
-> Saved games are personal to each player, so `data/saves/` is listed in `.gitignore`. Saves made before dividends were removed still load; their old dividend records are skipped.
+> Saved games are personal to each player, so `data/saves/` is listed in `.gitignore`.
 
----
+### Sample Data Model (`data/stock_data.json`)
 
-## Sample Data Model (`data/stock_data.json`)
-
-This file is a reference example of how the program's data fits together. The program doesn't read it at runtime; live prices come from Alpaca and your game lives in `data/saves/`.
+This file is a reference example of how the program's data fits together. We wrote it while designing the program, so it shows the original data model. The program doesn't read it at runtime; live prices come from Alpaca and your game lives in `data/saves/`.
 
 ```text
 stock_data.json
@@ -162,7 +232,7 @@ stock_data.json
 └── transactions -> Ledger of client actions (deposits, purchases, and sales)
 ```
 
-### 1. `clients`
+#### 1. `clients`
 
 * **What it is:** The client directory, holding only personal identity information.
 * **Why we need it:** Keeping identity separate from holdings keeps client records focused on profile details.
@@ -172,7 +242,7 @@ stock_data.json
   * `Email`: The client's email address.
   * `AccountCreated`: When the client signed up.
 
-### 2. `portfolios`
+#### 2. `portfolios`
 
 * **What it is:** The financial accounts that track cash and stock holdings.
 * **Why we need it:** Each portfolio belongs to a client, and a client can have more than one.
@@ -181,30 +251,36 @@ stock_data.json
   * `NetBalance`: The account's total worth: cash plus the current market value of all held stocks.
   * `Holdings`: Which stocks are owned and how many shares of each.
 
-### 3. `stocks`
+#### 3. `stocks`
 
 * **What it is:** The market price board, with each stock's latest trade and recent price history.
 * **Why we need it:** Keeping company details, prices, the latest trade, and daily history in one entry per ticker keeps stock data organized.
 * **Details included:**
   * `CompanyName`: The full name of the company or ETF.
-  * `Sector`: The company's industry or asset type.
+  * `Sector`: The company's industry or asset type. *(Dropped from the final program because Alpaca doesn't provide it.)*
   * `LatestPrice`, `BidPrice`, `AskPrice`, `DayRange`, `Currency`: Current pricing.
   * `LatestTrade`: The latest exchange trade, including its TradeID, Price, Shares, Timestamp, and ExchangeDetails.
   * `PriceHistory`: Past daily prices (Date, Open, High, Low, Close, Volume).
 
-### 4. `transactions`
+#### 4. `transactions`
 
 * **What it is:** One combined log of the financial actions taken for clients.
 * **Why we need it:** Keeping brokerage records (like deposits and purchases) separate from exchange trades makes it easy to filter and search by client.
 * **Details included:**
   * `TransactionID`: A unique code for the transaction.
-  * `ClientID`: The client the transaction belongs to.
+  * `ClientID`: The client the transaction belongs to. *(The final program uses `PortfolioID`, because a client can have more than one portfolio.)*
   * `Type`: The kind of action (`DEPOSIT`, `WITHDRAW`, `BUY`, or `SELL`).
   * `Ticker`: The stock involved, if any.
   * `Shares`: How many shares were bought or sold.
   * `Price`: The price per share.
   * `TotalAmount`: The total money involved.
   * `Timestamp`: When the transaction happened.
+
+### Sample Exchange Trades (`data/data.json`)
+
+* **What it is:** The latest exchange trade for a few stocks, in the shape Alpaca returns it.
+* **Why we need it:** It shows the raw market data the program works from before it becomes a `Stock`.
+* **Details included:** For each ticker under `trades`: `TradeID`, `TradePrice`, `TradeSize`, `TradeTime`, `ExchangeCode`, `TradeConditionCodes`, and `MarketTapeDesignation`.
 
 ---
 
